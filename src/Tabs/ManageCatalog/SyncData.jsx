@@ -10,6 +10,7 @@ import Card from "../../components/ui/Card";
 import Button from "../../components/ui/Button";
 import MapData from "./MapData";
 import SyncCompleted from "./SyncCompleted";
+import { uploadCsvToS3, uploadJsonConfig } from "../../services/api";
 
 export default function SyncData() {
   const [urlType, setUrlType] = useState("single");
@@ -20,6 +21,10 @@ export default function SyncData() {
   const [csvColumns, setCsvColumns] = useState([]);
   const [csvFirstRowData, setCsvFirstRowData] = useState({});
   const [lastSyncDate, setLastSyncDate] = useState(null);
+  const [uploading, setUploading] = useState(false);
+  const [uploadError, setUploadError] = useState(null);
+  const [uploadSuccess, setUploadSuccess] = useState(null);
+  const [fieldMappings, setFieldMappings] = useState({});
 
   const steps = [
     {
@@ -62,7 +67,7 @@ export default function SyncData() {
     Papa.parse(file, {
       header: true,
       skipEmptyLines: true,
-      complete: (results) => {
+      complete: async (results) => {
         if (results.errors.length > 0) {
           console.error("CSV parsing errors:", results.errors);
           alert("Error parsing CSV file. Please check the file format.");
@@ -108,8 +113,104 @@ export default function SyncData() {
     }
   };
 
-  const handleNext = () => {
-    setActiveStep(activeStep + 1);
+  // Function to determine data type based on system field key
+  const getDataType = (fieldKey) => {
+    const fieldKeyLower = fieldKey.toLowerCase();
+    if (fieldKeyLower.includes("price") || fieldKeyLower.includes("cost")) {
+      return "double";
+    }
+    if (fieldKeyLower.includes("available") || fieldKeyLower.includes("active") || fieldKeyLower.includes("enabled")) {
+      return "boolean";
+    }
+    return "string";
+  };
+
+  // Function to create JSON configuration from field mappings
+  const createJsonConfig = (mappings) => {
+    const columns = {};
+    let categoryColumn = null;
+
+    // Map system fields to CSV columns
+    Object.entries(mappings).forEach(([systemField, csvColumn]) => {
+      if (csvColumn && csvColumn.trim() !== "") {
+        columns[csvColumn] = {
+          target: systemField,
+          dtype: getDataType(systemField),
+        };
+        
+        // Identify category column
+        if (systemField === "category" || systemField === "product_category") {
+          categoryColumn = csvColumn;
+        }
+      }
+    });
+
+    return {
+      dataset: "product",
+      columns: columns,
+      category_column: categoryColumn || null,
+    };
+  };
+
+  const handleNext = async () => {
+    // If we're on step 2 (Map Data), upload CSV and JSON to S3 before proceeding
+    if (activeStep === 2 && csvFile) {
+      setUploading(true);
+      setUploadError(null);
+      setUploadSuccess(null);
+
+      try {
+        // Upload CSV first
+        const csvResponse = await uploadCsvToS3(csvFile);
+
+        if (csvResponse.status) {
+          console.log("CSV uploaded to S3:", csvResponse.data);
+
+          // Create and upload JSON configuration
+          const jsonConfig = createJsonConfig(fieldMappings);
+          const jsonFileName = csvResponse.data.fileName.replace(".csv", ".json");
+          
+          const jsonResponse = await uploadJsonConfig(
+            jsonConfig,
+            jsonFileName,
+            csvResponse.data.uploadDate
+          );
+
+          if (jsonResponse.status) {
+            setUploadSuccess({
+              message: "CSV and configuration uploaded successfully",
+              s3Url: csvResponse.data?.s3Url,
+              fileName: csvResponse.data?.fileName,
+            });
+            console.log("JSON config uploaded to S3:", jsonResponse.data);
+
+            // Proceed to next step only after successful upload
+            setActiveStep(activeStep + 1);
+          } else {
+            throw new Error(jsonResponse.message || "JSON upload failed");
+          }
+        } else {
+          throw new Error(csvResponse.message || "Upload failed");
+        }
+      } catch (error) {
+        console.error("Error uploading files:", error);
+        setUploadError(
+          error.response?.data?.message ||
+            error.message ||
+            "Failed to upload files. Please try again."
+        );
+        alert(
+          error.response?.data?.message ||
+            error.message ||
+            "Failed to upload files. Please try again."
+        );
+      } finally {
+        setUploading(false);
+      }
+    } else {
+      // For other steps, just proceed normally
+      setActiveStep(activeStep + 1);
+    }
   };
 
   const handleCancel = () => {
@@ -139,7 +240,7 @@ export default function SyncData() {
     return `${(size / (1024 * 1024 * 1024)).toFixed(2)} GB`;
   };
 
-  const showCancelButton = activeStep === 1 && lastSyncDate || activeStep > 1;
+  const showCancelButton = (activeStep === 1 && lastSyncDate) || activeStep > 1;
 
   if (lastSyncDate) {
     return (
@@ -252,7 +353,9 @@ export default function SyncData() {
                 {csvFile ? (
                   <h2 className="text-xl font-semibold text-[#19BE3D] flex items-center gap-2">
                     <CheckIcon className="h-6 w-6 text-[#19BE3D]" />
-                    File Uploaded Successfully
+                    {uploadSuccess
+                      ? "File Uploaded to S3 Successfully"
+                      : "File Selected"}
                   </h2>
                 ) : (
                   <h2 className="text-xl font-semibold text-gray-800">
@@ -300,11 +403,26 @@ export default function SyncData() {
               </Card>
               {csvFile && (
                 <div className="text-gray-700 flex items-center justify-between">
-                  <div className="flex items-center gap-2">
+                  <div className="flex items-center gap-2 flex-1">
                     <FileIcon className="h-10 w-10 mr-2 text-[#188FB7] bg-[#1994BE26] rounded-full p-2" />
-                    <div className="flex flex-col">
+                    <div className="flex flex-col flex-1">
                       <p className="font-bold">{csvFile.name}</p>
                       <p>Size: {formatFileSize(csvFile.size)}</p>
+                      {uploading && (
+                        <p className="text-sm text-blue-600 mt-1">
+                          Uploading to S3...
+                        </p>
+                      )}
+                      {uploadSuccess && (
+                        <p className="text-sm text-green-600 mt-1">
+                          ✓ {uploadSuccess.message}
+                        </p>
+                      )}
+                      {uploadError && (
+                        <p className="text-sm text-red-600 mt-1">
+                          ✗ {uploadError}
+                        </p>
+                      )}
                     </div>
                   </div>
                   <Button
@@ -312,6 +430,8 @@ export default function SyncData() {
                       setCsvFile(null);
                       setCsvColumns([]);
                       setCsvFirstRowData({});
+                      setUploadError(null);
+                      setUploadSuccess(null);
                     }}
                     className="text-white"
                   >
@@ -388,7 +508,11 @@ export default function SyncData() {
         )}
 
         {activeStep === 2 && (
-          <MapData csvColumns={csvColumns} csvFirstRowData={csvFirstRowData} />
+          <MapData 
+            csvColumns={csvColumns} 
+            csvFirstRowData={csvFirstRowData}
+            onFieldMappingsChange={setFieldMappings}
+          />
         )}
 
         {activeStep === 3 && <SyncCompleted />}
@@ -398,23 +522,23 @@ export default function SyncData() {
       <div className="fixed bottom-0 left-[260px] right-0 bg-white border-t border-gray-200 px-6 py-4 shadow-lg">
         <div className="max-w-7xl mx-auto flex justify-center space-x-4">
           {showCancelButton && (
-              <Button
-                onClick={handleCancel}
-                className="px-8 py-2 border border-gray-300 text-gray-700 bg-white hover:bg-gray-50 rounded-lg"
-              >
-                {activeStep === 1 ? "Cancel" : "Previous"}
-              </Button>
-            )}
+            <Button
+              onClick={handleCancel}
+              className="px-8 py-2 border border-gray-300 text-gray-700 bg-white hover:bg-gray-50 rounded-lg"
+            >
+              {activeStep === 1 ? "Cancel" : "Previous"}
+            </Button>
+          )}
           <Button
-            disabled={steps[activeStep - 1].disableAction}
+            disabled={steps[activeStep - 1].disableAction || uploading}
             onClick={handleNext}
             className={`px-8 py-2 bg-[#188FB7] hover:bg-[#188FB7] text-white rounded-lg ${
-              steps[activeStep - 1].disableAction
+              steps[activeStep - 1].disableAction || uploading
                 ? "opacity-50 cursor-not-allowed"
                 : ""
             }`}
           >
-            {steps[activeStep - 1].actionTitle}
+            {uploading ? "Uploading..." : steps[activeStep - 1].actionTitle}
           </Button>
         </div>
       </div>

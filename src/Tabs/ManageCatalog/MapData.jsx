@@ -1,7 +1,11 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import Select from "../../components/ui/Select";
 
-export default function MapData({ csvColumns = [], csvFirstRowData = {} }) {
+export default function MapData({
+  csvColumns = [],
+  csvFirstRowData = {},
+  onFieldMappingsChange,
+}) {
   const [fieldMappings, setFieldMappings] = useState({
     productId: "Product ID",
     productName: "Product Name",
@@ -32,11 +36,26 @@ export default function MapData({ csvColumns = [], csvFirstRowData = {} }) {
 
   // Function to handle field mapping changes
   const handleFieldMappingChange = (fieldKey, selectedColumn) => {
-    setFieldMappings((prev) => ({
-      ...prev,
-      [fieldKey]: selectedColumn,
-    }));
+    setFieldMappings((prev) => {
+      const updated = {
+        ...prev,
+        [fieldKey]: selectedColumn,
+      };
+      // Notify parent component of changes
+      if (onFieldMappingsChange) {
+        onFieldMappingsChange(updated);
+      }
+      return updated;
+    });
   };
+
+  // Notify parent on initial mount
+  useEffect(() => {
+    if (onFieldMappingsChange) {
+      onFieldMappingsChange(fieldMappings);
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   // Function to get the first row data for a mapped field
   const getFirstRowDataForField = (fieldKey) => {
@@ -82,18 +101,18 @@ export default function MapData({ csvColumns = [], csvFirstRowData = {} }) {
                     {field.label}
                   </span>
                 </td>
-
                 {/* CSV Column Mapping */}
                 <td className="px-6 py-4">
                   <div className="space-y-2">
                     <Select
                       value={fieldMappings[field.key]}
-                      onChange={(e) =>
-                        handleFieldMappingChange(field.key, e.target.value)
+                      onChange={(selectedValue) =>
+                        handleFieldMappingChange(field.key, selectedValue)
                       }
                       options={displayColumns}
                       className="w-full"
                       disabled={csvColumns.length === 0}
+                      menuPortalTarget={document.body}
                     />
                   </div>
                 </td>
@@ -101,7 +120,7 @@ export default function MapData({ csvColumns = [], csvFirstRowData = {} }) {
                   <input
                     placeholder="Replace Empty Values"
                     type="text"
-                    className="w-full border border-[#0000007D] rounded-md px-2 py-1 text-center text-sm"
+                    className="w-full h-[38px] border border-[#0000007D] rounded-md px-2 py-1 text-center text-sm"
                   />
                 </td>
 

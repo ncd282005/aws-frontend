@@ -4,6 +4,7 @@ import { FaChevronLeft as ChevronLeft } from "react-icons/fa6";
 import { FaChevronRight as ChevronRight } from "react-icons/fa";
 import { IoMdMore as MoreVertical } from "react-icons/io";
 import { useTable, useSortBy, usePagination } from "react-table";
+import Factsheet from "./FactSheet";
 
 const stats = [
   { id: "todo", label: "My To Do List", value: "02" },
@@ -181,6 +182,8 @@ export default function ManageProducts() {
       <div>
         <h1 className="text-2xl font-semibold text-gray-800">Manage Product</h1>
       </div>
+
+      <Factsheet />
 
       {/* Stat tiles */}
       <div className="flex gap-6">

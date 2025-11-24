@@ -8,7 +8,7 @@ import SyncError from "./SyncError";
 export default function SyncCompleted() {
   const [isSyncing, setIsSyncing] = useState(false);
   const [currentPage, setCurrentPage] = useState(1);
-  const [isSyncError, setIsSyncError] = useState(true);
+  const [isSyncError, setIsSyncError] = useState(false);
 
   const syncStats = {
     totalRecords: 50,

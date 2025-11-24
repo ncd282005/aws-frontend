@@ -11,14 +11,12 @@ export default function CustomSelect({
   const customStyles = {
     control: (provided, state) => ({
       ...provided,
-      width: "128px", // w-32
-      height: "32px", // h-8
+      height: "38px", // h-8
       minHeight: "32px",
       fontSize: "12px", // text-xs
       border: "1px solid #1994BE",
       borderRadius: "6px", // rounded-md
       paddingLeft: "8px", // pl-2
-      paddingRight: "24px", // pr-6
       boxShadow: state.isFocused
         ? "0 0 0 2px rgba(59, 130, 246, 0.5), 0px 0px 20px 0px rgba(0, 0, 0, 0.05)"
         : "0px 0px 20px 0px rgba(0, 0, 0, 0.05)",
