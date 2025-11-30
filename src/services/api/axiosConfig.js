@@ -1,7 +1,7 @@
 import axios from "axios";
 
 // Base API URL - update this with your backend URL
-const API_BASE_URL = import.meta.env.VITE_API_BASE_URL || "http://localhost:3000/api/v1";
+const API_BASE_URL = import.meta.env.VITE_API_BASE_URL || "https://playground.mprompto.in:3000/api/v1";
 
 // Create axios instance with default config
 const axiosInstance = axios.create({

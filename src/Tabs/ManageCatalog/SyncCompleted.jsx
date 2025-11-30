@@ -3,6 +3,7 @@ import { FiAlertTriangle as AlertIcon } from "react-icons/fi";
 import { FaCheck as CheckIcon } from "react-icons/fa";
 import loaderImage from "../../assets/loader-skeleton.gif";
 import Select from "../../components/ui/Select";
+import CatalogTable from "../../components/ui/CatalogTable";
 import SyncError from "./SyncError";
 
 export default function SyncCompleted() {
@@ -41,6 +42,38 @@ export default function SyncCompleted() {
       product: "Leather Wallet",
       category: "Fashion Accessories",
       url: "www.sony.com/leather-wallet",
+    },
+  ];
+
+  const syncedDataColumns = [
+    {
+      key: "id",
+      header: "Product ID",
+      render: (row) => (
+        <div className="flex items-center">
+          <input
+            type="checkbox"
+            className="h-4 w-4 text-blue-600 rounded border-gray-300 mr-3"
+            readOnly
+          />
+          <span className="text-gray-900">{row.id}</span>
+        </div>
+      ),
+    },
+    {
+      key: "product",
+      header: "Product",
+      render: (row) => row.product,
+    },
+    {
+      key: "category",
+      header: "Category",
+      render: (row) => row.category,
+    },
+    {
+      key: "url",
+      header: "URLs",
+      render: (row) => row.url,
     },
   ];
 
@@ -139,47 +172,11 @@ export default function SyncCompleted() {
           </div>
 
           {/* Data Table */}
-          <div className="bg-white rounded-lg border border-gray-200 overflow-hidden mb-6">
-            <table className="w-full">
-              <thead>
-                <tr className="bg-gray-50">
-                  <th className="px-6 py-4 text-left text-sm font-medium text-gray-500">
-                    <div className="flex items-center">
-                      Product ID
-                      {/* <ChevronUp className="h-4 w-4 ml-1" /> */}
-                    </div>
-                  </th>
-                  <th className="px-6 py-4 text-left text-sm font-medium text-gray-500">
-                    Product
-                  </th>
-                  <th className="px-6 py-4 text-left text-sm font-medium text-gray-500">
-                    Category
-                  </th>
-                  <th className="px-6 py-4 text-left text-sm font-medium text-gray-500">
-                    URLs
-                  </th>
-                </tr>
-              </thead>
-              <tbody>
-                {syncedData.map((item, index) => (
-                  <tr key={index} className="border-b border-gray-200">
-                    <td className="px-6 py-4">
-                      <div className="flex items-center">
-                        <input
-                          type="checkbox"
-                          className="h-4 w-4 text-blue-600 rounded border-gray-300 mr-3"
-                        />
-                        <span className="text-gray-900">{item.id}</span>
-                      </div>
-                    </td>
-                    <td className="px-6 py-4 text-gray-900">{item.product}</td>
-                    <td className="px-6 py-4 text-gray-900">{item.category}</td>
-                    <td className="px-6 py-4 text-gray-900">{item.url}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
+          <CatalogTable
+            className="mb-6"
+            data={syncedData}
+            columns={syncedDataColumns}
+          />
 
           {/* Pagination */}
           <div className="flex items-center justify-between mb-8">

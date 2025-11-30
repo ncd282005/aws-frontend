@@ -13,7 +13,7 @@ import Admin from "./Tabs/Admin/Admin";
 import Layout from "./components/Layout/Layout";
 import BrandAndProfile from "./Tabs/Admin/components/BrandAndProfile";
 import TeamUserManagement from "./Tabs/Admin/components/TeamAndUserManagement";
-import SyncData from "./Tabs/ManageCatalog/SyncData";
+import SyncData from "./Tabs/ManageCatalog/ManageCatalog";
 import ManageProducts from "./Tabs/ManageCatalog/ManageProducts";
 import AppearanceTheme from "./Tabs/ManageExperience/AppearanceTheme";
 import AssistedKnowledge from "./Tabs/ManageExperience/AssistedKnowledge";
