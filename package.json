@@ -10,6 +10,10 @@
     "preview": "vite preview"
   },
   "dependencies": {
+    "@emotion/react": "^11.14.0",
+    "@emotion/styled": "^11.14.1",
+    "@mui/material": "^5.18.0",
+    "@mui/x-data-grid": "^6.20.4",
     "axios": "^1.13.2",
     "papaparse": "^5.5.3",
     "react": "^16.8.2",
@@ -20,6 +24,7 @@
     "react-table": "^7.8.0",
     "react-vis": "^1.12.1",
     "recharts": "^2.15.3",
+    "sweetalert2": "^11.26.17",
     "wordcloud": "^1.2.3"
   },
   "devDependencies": {

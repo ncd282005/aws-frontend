@@ -41,6 +41,7 @@ export default function Step1({
           )}
           <Button
             onClick={onSampleCsvDownload}
+            variant="ghost"
             className="flex gap-2 text-center items-center bg-white border border-gray-300 text-gray-700 hover:bg-gray-50 text-sm"
           >
             Sample CSV
@@ -98,7 +99,7 @@ export default function Step1({
                 )}
               </div>
             </div>
-            <Button onClick={onClearFile} className="text-white">
+            <Button onClick={onClearFile} className="bg-white hover:bg-white">
               <XIcon className="h-6 w-6 text-[#E41E2E]" />
             </Button>
           </div>

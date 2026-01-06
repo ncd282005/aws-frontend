@@ -13,18 +13,20 @@ export default function ActionButtons({
       <div className="max-w-7xl mx-auto flex justify-center space-x-4">
         {showCancelButton && (
           <Button
+            variant="outline"
+            size="lg"
             onClick={onCancel}
-            className="px-8 py-2 border border-gray-300 text-gray-700 bg-white hover:bg-gray-50 rounded-lg"
+            className="px-8"
           >
             {activeStep === 1 ? "Cancel" : "Previous"}
           </Button>
         )}
         <Button
+          variant="primary"
+          size="lg"
           disabled={isPrimaryActionDisabled}
           onClick={onNext}
-          className={`px-8 py-2 bg-[#188FB7] hover:bg-[#188FB7] text-white rounded-lg ${
-            isPrimaryActionDisabled ? "opacity-50 cursor-not-allowed" : ""
-          }`}
+          className="px-8"
         >
           {primaryActionLabel}
         </Button>

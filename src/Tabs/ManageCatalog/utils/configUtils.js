@@ -20,7 +20,7 @@ export const getDataType = (fieldKey) => {
 
 /**
  * Create JSON configuration from field mappings
- * @param {Object} mappings - Field mappings from CSV columns to system fields
+ * @param {Object} mappings - Field mappings in format: { systemField: { target: "csvColumn", dtype: "string" } }
  * @returns {Object} JSON configuration object
  */
 export const createJsonConfig = (mappings) => {
@@ -28,11 +28,21 @@ export const createJsonConfig = (mappings) => {
   let categoryColumn = null;
 
   // Map system fields to CSV columns
-  Object.entries(mappings).forEach(([systemField, csvColumn]) => {
+  // New format: { "handle": { "target": "prod_handle", "dtype": "string" } }
+  // Convert to backend format: { "prod_handle": { "target": "handle", "dtype": "string" } }
+  Object.entries(mappings).forEach(([systemField, mappingObj]) => {
+    // Handle both old format (string) and new format (object with target and dtype)
+    const csvColumn = typeof mappingObj === "string" 
+      ? mappingObj 
+      : mappingObj?.target;
+    const dtype = typeof mappingObj === "string"
+      ? getDataType(systemField)
+      : mappingObj?.dtype || getDataType(systemField);
+
     if (csvColumn && csvColumn.trim() !== "") {
       columns[csvColumn] = {
         target: systemField,
-        dtype: getDataType(systemField),
+        dtype: dtype,
       };
 
       // Identify category column
@@ -41,6 +51,27 @@ export const createJsonConfig = (mappings) => {
       }
     }
   });
+
+  // const testJsonConfig = {
+  //   "dataset": "product",
+  //   "columns": {
+  //     "Product_category": { "target": "product_category", "dtype": "string" },
+  //     "Product Title": { "target": "title", "dtype": "string" },
+  //     "Tags": { "target": "tags", "dtype": "string" },
+  //     "Product Handle": { "target": "handle", "dtype": "string" },
+  //     "Full Description": { "target": "body_html", "dtype": "string" },
+  //     "Vendor": { "target": "vendor", "dtype": "string" },
+  //     "Product Type": { "target": "product_type", "dtype": "string" },
+  //     "Variant Title": { "target": "variant_title", "dtype": "string" },
+  //     "Price (Rs)": { "target": "price", "dtype": "double" },
+  //     "Compare At Price (Rs)": { "target": "compare_at_price", "dtype": "double" },
+  //     "Available": { "target": "available", "dtype": "boolean" },
+  //     "seo_description": { "target": "seo_description", "dtype": "string" }
+  //   },
+  //   "category_column": "product_category"
+  // }
+
+  // return testJsonConfig;
 
   return {
     dataset: "product",

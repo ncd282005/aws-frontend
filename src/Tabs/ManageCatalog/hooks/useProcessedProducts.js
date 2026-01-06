@@ -1,8 +1,8 @@
-import { useState, useEffect, useCallback } from "react";
+import { useState, useEffect, useCallback, useRef } from "react";
 import {
   fetchProcessedProductsSummary,
   fetchProcessedCategoryDetails,
-} from "../../../services/api";
+} from "../../../services/api/catalogService";
 
 export const useProcessedProducts = (pipelineStatusState, clientName) => {
   const [processedProducts, setProcessedProducts] = useState([]);
@@ -13,6 +13,8 @@ export const useProcessedProducts = (pipelineStatusState, clientName) => {
   const [isFetchingCategoryProducts, setIsFetchingCategoryProducts] =
     useState(false);
   const [categoryProductsError, setCategoryProductsError] = useState(null);
+  const lastPipelineStatusRef = useRef(null);
+  const hasLoadedForCurrentSuccessRef = useRef(false);
 
   const loadProcessedProducts = useCallback(async () => {
     setFetchingProcessedProducts(true);
@@ -91,25 +93,67 @@ export const useProcessedProducts = (pipelineStatusState, clientName) => {
   );
 
   useEffect(() => {
+    // Clear processed products when pipeline status changes from "success" to something else
+    // This ensures old data is cleared when starting a new pipeline run
+    if (
+      lastPipelineStatusRef.current === "success" &&
+      pipelineStatusState !== "success"
+    ) {
+      console.log("[useProcessedProducts] Pipeline status changed from success to " + pipelineStatusState + ", clearing processed products");
+      setProcessedProducts([]);
+      setCategoryProducts([]);
+      setProcessedProductsError(null);
+      setCategoryProductsError(null);
+      hasLoadedForCurrentSuccessRef.current = false; // Reset the loaded flag
+    }
+    
+    // Also clear data when pipeline status changes from any state to "idle" or "pending"
+    // This handles the case when a new CSV is uploaded and pipeline is reset
+    if (
+      (pipelineStatusState === "idle" || pipelineStatusState === "pending") &&
+      lastPipelineStatusRef.current !== null &&
+      lastPipelineStatusRef.current !== "idle" &&
+      lastPipelineStatusRef.current !== "pending"
+    ) {
+      console.log("[useProcessedProducts] Pipeline reset to " + pipelineStatusState + ", clearing processed products");
+      setProcessedProducts([]);
+      setCategoryProducts([]);
+      setProcessedProductsError(null);
+      setCategoryProductsError(null);
+      hasLoadedForCurrentSuccessRef.current = false; // Reset the loaded flag
+    }
+    
+    // Update the ref to track the current status
+    lastPipelineStatusRef.current = pipelineStatusState;
+    
+    // Load processed products when pipeline status becomes "success"
+    // Only load if we haven't already loaded for this success state (prevents infinite loops)
+    // This ensures we get fresh data after each pipeline run, but only once per success state
     if (
       pipelineStatusState === "success" &&
-      processedProducts.length === 0 &&
+      !hasLoadedForCurrentSuccessRef.current &&
       !fetchingProcessedProducts
     ) {
+      console.log("[useProcessedProducts] Pipeline success detected, loading processed products from bucket...");
+      hasLoadedForCurrentSuccessRef.current = true;
       loadProcessedProducts();
     }
   }, [
     pipelineStatusState,
-    processedProducts.length,
     fetchingProcessedProducts,
     loadProcessedProducts,
   ]);
 
   const resetProcessedProducts = useCallback(() => {
+    console.log("[useProcessedProducts] Resetting processed products - clearing data and resetting flags");
     setProcessedProducts([]);
     setProcessedProductsError(null);
     setCategoryProducts([]);
     setCategoryProductsError(null);
+    // Reset the loaded flag so that when new pipeline completes, fresh data will be loaded
+    hasLoadedForCurrentSuccessRef.current = false;
+    // Reset the last pipeline status ref to ensure proper state tracking
+    lastPipelineStatusRef.current = null;
   }, []);
 
   return {

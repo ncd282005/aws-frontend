@@ -2,7 +2,6 @@ import React, { useState } from "react";
 import { CiSettings } from "react-icons/ci";
 import { FiTool } from "react-icons/fi";
 import { HiOutlineServer } from "react-icons/hi2";
-import { RiMenu2Fill } from "react-icons/ri";
 import { LuSquareUserRound } from "react-icons/lu";
 import {
   MdOutlineSync,
@@ -11,11 +10,14 @@ import {
 } from "react-icons/md";
 import { IoSyncSharp as SyncIcon } from "react-icons/io5";
 import { BsBox as ManageProductsIcon } from "react-icons/bs";
+import { HiOutlineFolder as ManageCategoryIcon } from "react-icons/hi2";
 import { TbUserStar as UserStarIcon } from "react-icons/tb";
 import { HiOutlineSquares2X2 as AppearanceThemeIcon } from "react-icons/hi2";
 import { HiOutlineLightBulb as AssistedKnowledgeIcon } from "react-icons/hi";
 import { HiOutlineDocumentDuplicate } from "react-icons/hi2";
-import { Link, useLocation } from "react-router-dom";
+import { HiOutlineLogout } from "react-icons/hi";
+import { Link, useLocation, useNavigate } from "react-router-dom";
+import { useAuth } from "../../contexts/AuthContext";
 
 const navItems = [
   // {
@@ -25,6 +27,20 @@ const navItems = [
   //   path: "/dashboard",
   // },
   // { id: "analytics", name: "Analytics", icon: FiTool, path: "/analytics" },
+  {
+    id: "clients",
+    name: "Clients",
+    icon: MdOutlineInventory,
+    path: "/clients",
+    children: [
+      {
+        id: "clients",
+        name: "Manage Clients",
+        icon: LuSquareUserRound,
+        path: "/clients",
+      },
+    ],
+  },
   {
     id: "manage-catalog",
     name: "Manage Catalog",
@@ -38,6 +54,12 @@ const navItems = [
         path: "/manage-catalog/sync",
       },
       {
+        id: "manage_category",
+        name: "Manage Category",
+        icon: ManageCategoryIcon,
+        path: "/manage-catalog/manage-category",
+      },
+      {
         id: "manage_products",
         name: "Manage Products",
         icon: ManageProductsIcon,
@@ -45,26 +67,26 @@ const navItems = [
       },
     ],
   },
-  {
-    id: "manage-experience",
-    name: "Manage Experience",
-    icon: UserStarIcon,
-    path: "/manage-experience",
-    children: [
-      {
-        id: "appearance-theme",
-        name: "Appearance & Theme",
-        icon: AppearanceThemeIcon,
-        path: "/manage-experience/appearance-theme",
-      },
-      {
-        id: "assisted-knowledge",
-        name: "Assisted Knowledge",
-        icon: AssistedKnowledgeIcon,
-        path: "/manage-experience/assisted-knowledge",
-      },
-    ],
-  },
+  // {
+  //   id: "manage-experience",
+  //   name: "Manage Experience",
+  //   icon: UserStarIcon,
+  //   path: "/manage-experience",
+  //   children: [
+  //     {
+  //       id: "appearance-theme",
+  //       name: "Appearance & Theme",
+  //       icon: AppearanceThemeIcon,
+  //       path: "/manage-experience/appearance-theme",
+  //     },
+  //     {
+  //       id: "assisted-knowledge",
+  //       name: "Assisted Knowledge",
+  //       icon: AssistedKnowledgeIcon,
+  //       path: "/manage-experience/assisted-knowledge",
+  //     },
+  //   ],
+  // },
   // { id: "setup", name: "Setup", icon: CiSettings, path: "/setup" },
   // { id: "admin", name: "Admin", icon: LuSquareUserRound, path: "/admin" },
 ];
@@ -72,6 +94,9 @@ const navItems = [
 export default function Sidebar({ collapsed, toggleSidebar }) {
   const [hovering, setHovering] = useState(false);
   const location = useLocation();
+  const navigate = useNavigate();
+  const { admin, logout } = useAuth();
+  const [showProfileMenu, setShowProfileMenu] = useState(false);
 
   // Initialize expanded menus with currently active children
   const [expandedMenus, setExpandedMenus] = useState(() => {
@@ -79,7 +104,7 @@ export default function Sidebar({ collapsed, toggleSidebar }) {
     navItems.forEach((item) => {
       if (item.children) {
         const hasActiveChild = item.children.some(
-          (child) => location.pathname === child.path
+          (child) => location.pathname === child.path || location.pathname.startsWith(child.path + "/")
         );
         if (hasActiveChild) {
           initialExpanded[item.id] = true;
@@ -92,10 +117,17 @@ export default function Sidebar({ collapsed, toggleSidebar }) {
   // Determine if sidebar should be expanded
   const isExpanded = !collapsed || hovering;
 
-  // Check if any child of a menu item is active
+  // Check if any child of a menu item is active (including nested routes)
   const isAnyChildActive = (item) => {
     if (!item.children) return false;
-    return item.children.some((child) => location.pathname === child.path);
+    return item.children.some(
+      (child) => location.pathname === child.path || location.pathname.startsWith(child.path + "/")
+    );
+  };
+
+  // Check if a specific child is active (including nested routes)
+  const isChildActive = (childPath) => {
+    return location.pathname === childPath || location.pathname.startsWith(childPath + "/");
   };
 
   const toggleMenu = (menuId) => {
@@ -111,20 +143,6 @@ export default function Sidebar({ collapsed, toggleSidebar }) {
       onMouseEnter={() => setHovering(true)}
       onMouseLeave={() => setHovering(false)}
     >
-      <div className="p-4 border-b border-gray-200 flex items-center">
-        <button
-          onClick={toggleSidebar}
-          className="p-1 bg-transparent hover:bg-gray-100 transition-colors"
-          aria-label="Toggle sidebar"
-        >
-          <RiMenu2Fill className="h-5 w-5" />
-        </button>
-        {isExpanded && (
-          <div className="font-bold text-xl ml-2 transition-opacity duration-300">
-            BrandName
-          </div>
-        )}
-      </div>
       <nav className="flex-1 pt-4 overflow-hidden px-4">
         <ul className="space-y-1">
           {navItems.map((item) => (
@@ -184,7 +202,7 @@ export default function Sidebar({ collapsed, toggleSidebar }) {
                           <Link
                             to={child.path}
                             className={`flex items-center px-4 py-3 text-sm rounded-lg ${
-                              location.pathname === child.path
+                              isChildActive(child.path)
                                 ? "bg-[#595C5C] text-white"
                                 : "text-gray-500 hover:bg-[#595C5C] transition-colors duration-300"
                             }`}
@@ -223,20 +241,27 @@ export default function Sidebar({ collapsed, toggleSidebar }) {
       </nav>
 
       {/* Profile Section */}
-      <div className="p-4 border-t border-gray-200">
-        <div className="flex items-center space-x-3 cursor-pointer hover:bg-gray-50 rounded-lg p-2 transition-colors">
+      <div className="p-4 border-t border-gray-200 relative">
+        <div
+          className="flex items-center space-x-3 cursor-pointer hover:bg-gray-50 rounded-lg p-2 transition-colors"
+          onClick={() => setShowProfileMenu(!showProfileMenu)}
+        >
           {/* Profile Picture */}
           <div className="w-10 h-10 rounded-full bg-gradient-to-br from-blue-500 via-purple-500 to-pink-500 flex items-center justify-center">
-            <span className="text-white font-semibold text-sm">E</span>
+            <span className="text-white font-semibold text-sm">
+              {admin?.name?.charAt(0).toUpperCase() || "A"}
+            </span>
           </div>
 
           {/* Profile Info */}
           {isExpanded && (
             <div className="flex-1 min-w-0">
               <p className="text-sm font-semibold text-gray-900 truncate">
-                Evano
+                {admin?.name || "Admin"}
               </p>
-              <p className="text-xs text-gray-500 truncate">Project Manager</p>
+              <p className="text-xs text-gray-500 truncate">
+                {admin?.email || "admin@mprompto.in"}
+              </p>
             </div>
           )}
 
@@ -244,7 +269,7 @@ export default function Sidebar({ collapsed, toggleSidebar }) {
           {isExpanded && (
             <svg
               className={`w-4 h-4 transition-transform duration-200 ${
-                expandedMenus["profile"] ? "rotate-180" : ""
+                showProfileMenu ? "rotate-180" : ""
               }`}
               fill="none"
               stroke="currentColor"
@@ -259,6 +284,22 @@ export default function Sidebar({ collapsed, toggleSidebar }) {
             </svg>
           )}
         </div>
+
+        {/* Profile Dropdown Menu */}
+        {isExpanded && showProfileMenu && (
+          <div className="absolute bottom-16 left-4 right-4 bg-white border border-gray-200 rounded-lg shadow-lg z-50">
+            <button
+              onClick={async () => {
+                await logout();
+                navigate("/login");
+              }}
+              className="w-full flex items-center px-4 py-3 text-sm text-red-600 hover:bg-red-50 rounded-lg transition-colors"
+            >
+              <HiOutlineLogout className="h-4 w-4 mr-3" />
+              <span>Logout</span>
+            </button>
+          </div>
+        )}
       </div>
     </div>
   );

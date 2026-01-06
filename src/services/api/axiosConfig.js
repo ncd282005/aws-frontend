@@ -19,16 +19,9 @@ axiosInstance.interceptors.request.use(
     // Skip auth if explicitly set or if it's a public endpoint
     const skipAuth = config.skipAuth === true;
     
-    // List of public endpoints that don't require authentication
-    const publicEndpoints = ["/admin/upload-csv"];
-    
-    // Check if this is a public endpoint
-    const isPublicEndpoint = publicEndpoints.some(endpoint => 
-      config.url?.includes(endpoint)
-    );
-    
-    // Only add token for protected endpoints
-    if (!skipAuth && !isPublicEndpoint) {
+    // Only skip auth if explicitly set (e.g., for login endpoint)
+    // All other endpoints require authentication
+    if (!skipAuth) {
       const token = localStorage.getItem("adminToken") || localStorage.getItem("token");
       
       if (token) {
@@ -57,9 +50,14 @@ axiosInstance.interceptors.response.use(
       // Server responded with error status
       switch (error.response.status) {
         case 401:
-          // Unauthorized - redirect to login
+          // Unauthorized - clear auth and redirect to login
           console.error("Unauthorized access");
-          // You can add redirect logic here if needed
+          localStorage.removeItem("adminToken");
+          localStorage.removeItem("adminData");
+          // Redirect to login page
+          if (window.location.pathname !== "/login") {
+            window.location.href = "/login";
+          }
           break;
         case 403:
           console.error("Forbidden access");

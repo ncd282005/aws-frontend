@@ -1,7 +1,7 @@
 import { useState, useEffect, useRef, useCallback } from "react";
-import { fetchPipelineStatus } from "../../../services/api";
+import { fetchPipelineStatus } from "../../../services/api/catalogService";
 
-const POLLING_INTERVAL = 60000; // 60 seconds
+const POLLING_INTERVAL = 10000; // 10 seconds
 
 export const usePipelinePolling = (clientName) => {
   const [pipelineStatusState, setPipelineStatusState] = useState("idle");

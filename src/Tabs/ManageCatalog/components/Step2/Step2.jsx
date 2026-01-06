@@ -1,23 +1,44 @@
 import { useState, useEffect } from "react";
 import Select from "../../../../components/ui/Select";
 
+// Helper function to determine data type based on system field key
+const getDataType = (fieldKey) => {
+  const fieldKeyLower = fieldKey.toLowerCase();
+  if (fieldKeyLower.includes("price") || fieldKeyLower.includes("cost")) {
+    return "double";
+  }
+  if (
+    fieldKeyLower.includes("available") ||
+    fieldKeyLower.includes("active") ||
+    fieldKeyLower.includes("enabled")
+  ) {
+    return "boolean";
+  }
+  return "string";
+};
+
 export default function Step2({
   csvColumns = [],
   csvFirstRowData = {},
   onFieldMappingsChange,
 }) {
+  // Initialize field mappings with the new format: { fieldKey: { target: "", dtype: "string" } }
   const [fieldMappings, setFieldMappings] = useState({
-    productId: "Product ID",
-    productName: "Product Name",
-    category: "Category",
-    url: "Url",
+    handle: { target: "", dtype: "string" },
+    tags: { target: "", dtype: "string" },
+    url: { target: "", dtype: "string" },
+    price: { target: "", dtype: "double" },
+    title: { target: "", dtype: "string" },
+    product_category: { target: "", dtype: "string" },
   });
 
   const systemFields = [
-    { key: "productId", label: "Product ID" },
-    { key: "productName", label: "Product Name" },
-    { key: "category", label: "Category" },
+    { key: "handle", label: "Product ID" },
+    { key: "tags", label: "Tags" },
     { key: "url", label: "Url" },
+    { key: "price", label: "Price" },
+    { key: "title", label: "Product Name" },
+    { key: "product_category", label: "Product Category" },
   ];
 
   // Use dynamic CSV columns passed from parent component
@@ -28,10 +49,12 @@ export default function Step2({
       : [{ value: "", label: "No CSV file uploaded" }];
 
   const sampleData = {
-    productId: "101",
-    productName: "shoe",
-    category: "Foot ware",
+    handle: "101",
+    tags: "tag1, tag2",
     url: "https://example.com/shoe-101",
+    price: "99.99",
+    title: "shoe",
+    product_category: "Footwear",
   };
 
   // Function to handle field mapping changes
@@ -39,7 +62,10 @@ export default function Step2({
     setFieldMappings((prev) => {
       const updated = {
         ...prev,
-        [fieldKey]: selectedColumn,
+        [fieldKey]: {
+          target: selectedColumn || "",
+          dtype: getDataType(fieldKey),
+        },
       };
       // Notify parent component of changes
       if (onFieldMappingsChange) {
@@ -59,11 +85,12 @@ export default function Step2({
 
   // Function to get the first row data for a mapped field
   const getFirstRowDataForField = (fieldKey) => {
-    const mappedColumn = fieldMappings[fieldKey];
+    const mapping = fieldMappings[fieldKey];
+    const mappedColumn = mapping?.target;
     if (mappedColumn && csvFirstRowData[mappedColumn] !== undefined) {
       return csvFirstRowData[mappedColumn];
     }
-    return sampleData[fieldKey]; // Fallback to sample data
+    return sampleData[fieldKey] || ""; // Fallback to sample data
   };
 
   return (
@@ -77,17 +104,17 @@ export default function Step2({
         </div>
       )}
       <div className="bg-white rounded-lg border border-gray-200 overflow-hidden">
-        <table className="w-full">
+        <table className="w-full table-fixed">
           <thead>
             <tr className="bg-[#F7F9FE]">
-              <th className="px-6 py-4 text-left text-sm font-semibold text-gray-800">
+              <th className="px-6 py-4 text-left text-sm font-semibold text-gray-800 w-[20%] min-w-[180px] max-w-[220px]">
                 Fields in System
               </th>
-              <th className="px-6 py-4 text-left text-sm font-semibold text-gray-800">
+              <th className="px-6 py-4 text-left text-sm font-semibold text-gray-800 w-[25%] min-w-[200px] max-w-[280px]">
                 Columns in File (CSV)
               </th>
-              <th className="px-6 py-4 text-left text-sm font-semibold text-gray-800"></th>
-              <th className="px-6 py-4 text-left text-sm font-semibold text-gray-800">
+              <th className="px-6 py-4 text-left text-sm font-semibold text-gray-800 w-[20%] min-w-[180px] max-w-[240px]"></th>
+              <th className="px-6 py-4 text-left text-sm font-semibold text-gray-800 w-[35%] min-w-[250px] max-w-[400px]">
                 Columns Row Data
               </th>
             </tr>
@@ -96,16 +123,16 @@ export default function Step2({
             {systemFields.map((field) => (
               <tr key={field.key} className="border-b border-gray-200">
                 {/* System Field */}
-                <td className="px-6 py-4">
+                <td className="px-6 py-4 w-[20%] min-w-[180px] max-w-[220px]">
                   <span className="text-gray-700 font-medium">
                     {field.label}
                   </span>
                 </td>
                 {/* CSV Column Mapping */}
-                <td className="px-6 py-4">
+                <td className="px-6 py-4 w-[25%] min-w-[200px] max-w-[280px]">
                   <div className="space-y-2">
                     <Select
-                      value={fieldMappings[field.key]}
+                      value={fieldMappings[field.key]?.target || ""}
                       onChange={(selectedValue) =>
                         handleFieldMappingChange(field.key, selectedValue)
                       }
@@ -116,7 +143,7 @@ export default function Step2({
                     />
                   </div>
                 </td>
-                <td className="px-6 py-4">
+                <td className="px-6 py-4 w-[20%] min-w-[180px] max-w-[240px]">
                   <input
                     placeholder="Replace Empty Values"
                     type="text"
@@ -125,8 +152,8 @@ export default function Step2({
                 </td>
 
                 {/* First Row Data */}
-                <td className="px-6 py-4">
-                  <span className="text-gray-700">
+                <td className="px-6 py-4 w-[35%] min-w-[250px] max-w-[400px]">
+                  <span className="text-gray-700 break-words">
                     {getFirstRowDataForField(field.key)}
                   </span>
                 </td>

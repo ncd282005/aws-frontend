@@ -7,7 +7,7 @@ export default function ProgressSteps({ steps, activeStep }) {
       {steps.map((step, index) => (
         <div key={step.id} className="flex items-center flex-1">
           <div
-            className={`flex items-center w-full p-4 rounded-lg border-2 ${
+            className={`flex items-center w-full p-4 rounded-[16px] border-2 ${
               step.active
                 ? "bg-[#188FB7] text-white border-[#188FB7]"
                 : "bg-gray-100 text-gray-500 border-gray-200"

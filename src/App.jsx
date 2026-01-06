@@ -6,6 +6,11 @@ import {
   Navigate,
 } from "react-router-dom";
 import "./App.css";
+import { AuthProvider } from "./contexts/AuthContext";
+import { ClientProvider } from "./contexts/ClientContext";
+import { SnackbarProvider } from "./contexts/SnackbarContext";
+import ProtectedRoute from "./components/ProtectedRoute";
+import Login from "./pages/Login";
 import Dashboard from "./Tabs/Dashboard/Dashboard";
 import Analytics from "./Tabs/Analytics/Analytics";
 import Setup from "./Tabs/Setup/Setup";
@@ -14,102 +19,171 @@ import Layout from "./components/Layout/Layout";
 import BrandAndProfile from "./Tabs/Admin/components/BrandAndProfile";
 import TeamUserManagement from "./Tabs/Admin/components/TeamAndUserManagement";
 import SyncData from "./Tabs/ManageCatalog/ManageCatalog";
+import ManageCategory from "./Tabs/ManageCatalog/ManageCategory";
 import ManageProducts from "./Tabs/ManageCatalog/ManageProducts";
+import NudgeQuality from "./Tabs/ManageCatalog/NudgeQuality";
 import AppearanceTheme from "./Tabs/ManageExperience/AppearanceTheme";
 import AssistedKnowledge from "./Tabs/ManageExperience/AssistedKnowledge";
+import ManageClients from "./Tabs/Clients/ManageClients";
 
 function App() {
   return (
-    <Router>
-      <div className="min-h-screen min-w-[100dvw] bg-white">
-        <Routes>
-          <Route
-            path="/"
-            element={<Navigate to="/manage-catalog/sync" replace />}
-          />
-          <Route
-            path="/dashboard"
-            element={
-              <Layout activeTab="dashboard">
-                <Dashboard />
-              </Layout>
-            }
-          />
-          <Route
-            path="/analytics"
-            element={
-              <Layout activeTab="analytics">
-                <Analytics />
-              </Layout>
-            }
-          />
-          <Route
-            path="/setup"
-            element={
-              <Layout activeTab="setup">
-                <Setup />
-              </Layout>
-            }
-          />
-          <Route
-            path="/admin"
-            element={
-              <Layout activeTab="admin">
-                <Admin />
-              </Layout>
-            }
-          />
-          <Route
-            path="/admin/brand-profile"
-            element={
-              <Layout activeTab="admin">
-                <BrandAndProfile />
-              </Layout>
-            }
-          />
-          <Route
-            path="/admin/team-user-management"
-            element={
-              <Layout activeTab="admin">
-                <TeamUserManagement />
-              </Layout>
-            }
-          />
-          <Route
-            path="/manage-catalog/sync"
-            element={
-              <Layout activeTab="manage-catalog">
-                <SyncData />
-              </Layout>
-            }
-          />
-          <Route
-            path="/manage-catalog/manage-products"
-            element={
-              <Layout activeTab="manage-catalog">
-                <ManageProducts />
-              </Layout>
-            }
-          />
-          <Route
-            path="/manage-experience/appearance-theme"
-            element={
-              <Layout activeTab="manage-experience">
-                <AppearanceTheme />
-              </Layout>
-            }
-          />
-          <Route
-            path="/manage-experience/assisted-knowledge"
-            element={
-              <Layout activeTab="manage-experience">
-                <AssistedKnowledge />
-              </Layout>
-            }
-          />
-        </Routes>
-      </div>
-    </Router>
+    <AuthProvider>
+      <ClientProvider>
+        <SnackbarProvider>
+          <Router>
+            <div className="w-full h-full bg-white">
+              <Routes>
+                {/* Public route */}
+                <Route path="/login" element={<Login />} />
+                
+                {/* Protected routes */}
+                <Route
+                  path="/"
+                  element={
+                    <ProtectedRoute>
+                      <Navigate to="/manage-catalog/sync" replace />
+                    </ProtectedRoute>
+                  }
+                />
+                <Route
+                  path="/dashboard"
+                  element={
+                    <ProtectedRoute>
+                      <Layout activeTab="dashboard">
+                        <Dashboard />
+                      </Layout>
+                    </ProtectedRoute>
+                  }
+                />
+                <Route
+                  path="/analytics"
+                  element={
+                    <ProtectedRoute>
+                      <Layout activeTab="analytics">
+                        <Analytics />
+                      </Layout>
+                    </ProtectedRoute>
+                  }
+                />
+                <Route
+                  path="/setup"
+                  element={
+                    <ProtectedRoute>
+                      <Layout activeTab="setup">
+                        <Setup />
+                      </Layout>
+                    </ProtectedRoute>
+                  }
+                />
+                <Route
+                  path="/admin"
+                  element={
+                    <ProtectedRoute>
+                      <Layout activeTab="admin">
+                        <Admin />
+                      </Layout>
+                    </ProtectedRoute>
+                  }
+                />
+                <Route
+                  path="/admin/brand-profile"
+                  element={
+                    <ProtectedRoute>
+                      <Layout activeTab="admin">
+                        <BrandAndProfile />
+                      </Layout>
+                    </ProtectedRoute>
+                  }
+                />
+                <Route
+                  path="/admin/team-user-management"
+                  element={
+                    <ProtectedRoute>
+                      <Layout activeTab="admin">
+                        <TeamUserManagement />
+                      </Layout>
+                    </ProtectedRoute>
+                  }
+                />
+                <Route
+                  path="/clients"
+                  element={
+                    <ProtectedRoute>
+                      <Layout activeTab="clients">
+                        <ManageClients />
+                      </Layout>
+                    </ProtectedRoute>
+                  }
+                />
+                <Route
+                  path="/manage-catalog/sync"
+                  element={
+                    <ProtectedRoute>
+                      <Layout activeTab="manage-catalog">
+                        <SyncData />
+                      </Layout>
+                    </ProtectedRoute>
+                  }
+                />
+                <Route
+                  path="/manage-catalog/manage-category"
+                  element={
+                    <ProtectedRoute>
+                      <Layout activeTab="manage-catalog">
+                        <ManageCategory />
+                      </Layout>
+                    </ProtectedRoute>
+                  }
+                />
+                <Route
+                  path="/manage-catalog/manage-products"
+                  element={
+                    <ProtectedRoute>
+                      <Layout activeTab="manage-catalog">
+                        <ManageProducts />
+                      </Layout>
+                    </ProtectedRoute>
+                  }
+                />
+                <Route
+                  path="/manage-catalog/manage-products/nudge-quality"
+                  element={
+                    <ProtectedRoute>
+                      <Layout activeTab="manage-catalog">
+                        <NudgeQuality />
+                      </Layout>
+                    </ProtectedRoute>
+                  }
+                />
+                <Route
+                  path="/manage-experience/appearance-theme"
+                  element={
+                    <ProtectedRoute>
+                      <Layout activeTab="manage-experience">
+                        <AppearanceTheme />
+                      </Layout>
+                    </ProtectedRoute>
+                  }
+                />
+                <Route
+                  path="/manage-experience/assisted-knowledge"
+                  element={
+                    <ProtectedRoute>
+                      <Layout activeTab="manage-experience">
+                        <AssistedKnowledge />
+                      </Layout>
+                    </ProtectedRoute>
+                  }
+                />
+                {/* Catch all - redirect to login */}
+                <Route path="*" element={<Navigate to="/login" replace />} />
+              </Routes>
+            </div>
+          </Router>
+        </SnackbarProvider>
+      </ClientProvider>
+    </AuthProvider>
   );
 }
 

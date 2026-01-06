@@ -1,16 +1,18 @@
 import { useState, useEffect, useRef, useCallback } from "react";
-import { fetchSyncErrors } from "../../../services/api";
+import { fetchSyncErrors } from "../../../services/api/catalogService";
 
-export const useSyncErrors = (pipelineStatusState) => {
+export const useSyncErrors = (pipelineStatusState, clientName) => {
   const [syncErrorPayload, setSyncErrorPayload] = useState(null);
   const [isFetchingErrorLog, setIsFetchingErrorLog] = useState(false);
   const [lastErrorCheck, setLastErrorCheck] = useState(null);
   const hasFetchedSyncErrorsRef = useRef(false);
 
   const fetchLatestErrorLog = useCallback(async () => {
+    if (!clientName) return;
+    
     setIsFetchingErrorLog(true);
     try {
-      const response = await fetchSyncErrors();
+      const response = await fetchSyncErrors(clientName);
       const logData = response?.data;
       const errors = logData?.details?.errors;
       const stats = logData?.details?.stats;
@@ -38,7 +40,7 @@ export const useSyncErrors = (pipelineStatusState) => {
       setIsFetchingErrorLog(false);
       setLastErrorCheck(new Date().toISOString());
     }
-  }, []);
+  }, [clientName]);
 
   useEffect(() => {
     if (pipelineStatusState === "success") {

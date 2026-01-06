@@ -1,324 +1,206 @@
-import { useMemo, useState, useEffect } from "react";
-// import { Plus, MessageCircle } from "react-feather"
-import Button from "../../components/ui/Button";
+import { useState, useEffect, useMemo } from "react";
+import { IoIosArrowBack } from "react-icons/io";
 
-// Example to preload the drawer; users can paste any JSON to render.
-const exampleJson = {
-  Name: "Belissimo",
-  Description: "Name of the fragrance product (e.g., “Eau de Parfum 50 ml”)",
-  "Olfactive Profile": "Eau de Parfum 50 ml",
-  Family: ["Fruity Floral", "Apple"],
-  Notes: {
-    Top: ["Mango", "Apple"],
-    Middle: ["Raspberry", "Rose"],
-    Base: ["White Musk", "Sandalwood", "Coconut"],
-  },
-};
+export default function Factsheet({ productData, onClose, onSubmit }) {
+  const [comment, setComment] = useState("");
+  const [enabledFeatures, setEnabledFeatures] = useState({});
 
-export default function Factsheet() {
-  const [notes, setNotes] = useState(
-    "Based on fragrance wheel and common classification systems ([en.wikipedia.org](https://en.wikipedia.org/wiki/Fragrance_wheel?utm_source=openai))"
-  );
-  const [isEditingNotes, setIsEditingNotes] = useState(false);
+  // Extract product information
+  const { category, productName, productLink, attributes } = useMemo(() => {
+    if (!productData) {
+      return {
+        category: "",
+        productName: "",
+        productLink: "",
+        attributes: {},
+      };
+    }
 
-  // Data source state (paste JSON with the + Add New drawer)
-  const [data, setData] = useState(exampleJson);
+    // Get category
+    const cat = productData.category || "";
 
-  // Drawer for JSON input
-  const [openDrawer, setOpenDrawer] = useState(false);
-  const [jsonText, setJsonText] = useState(
-    JSON.stringify(exampleJson, null, 2)
-  );
-  const [jsonError, setJsonError] = useState("");
+    // Get product name - try title, name, or id
+    const name =
+      productData.title ||
+      productData.name ||
+      productData.product_name ||
+      productData.id ||
+      "";
 
+    // Get product URL/link
+    const url = productData.url || productData.product_url || "";
+
+    // Get attributes
+    const attrs = productData.attributes || {};
+
+    return {
+      category: cat,
+      productName: name,
+      productLink: url,
+      attributes: attrs,
+    };
+  }, [productData]);
+
+  // Initialize enabled features - all enabled by default
   useEffect(() => {
-    setJsonText(JSON.stringify(data, null, 2));
-  }, [data]);
-
-  const applyJson = () => {
-    try {
-      const parsed = JSON.parse(jsonText);
-      setData(parsed);
-      setJsonError("");
-      setOpenDrawer(false);
-    } catch (error) {
-      console.error("Error parsing JSON:", error);
-      setJsonError("Invalid JSON. Please check the syntax.");
-    }
-  };
-
-  // Helpers
-  const isPrimitive = (v) =>
-    v === null ||
-    typeof v === "string" ||
-    typeof v === "number" ||
-    typeof v === "boolean";
-
-  // Render a primitive nicely
-  const renderPrimitive = (value) => {
-    if (value === null || value === undefined)
-      return <span className="text-gray-400">—</span>;
-    if (typeof value === "boolean")
-      return <span>{value ? "true" : "false"}</span>;
-    return <span>{String(value)}</span>;
-  };
-
-  // Render an array: if primitives -> inline with curly quotes; else render each element on its own line
-  const renderArray = (arr, level) => {
-    const allPrimitive = arr.every((x) => isPrimitive(x));
-    if (allPrimitive) {
-      const parts = arr.map((item, idx) => {
-        const s = typeof item === "string" ? `“${item}”` : String(item);
-        return (
-          <span key={idx}>
-            {s}
-            {idx < arr.length - 1 ? ", " : ""}
-          </span>
-        );
+    if (attributes && Object.keys(attributes).length > 0) {
+      const initialEnabled = {};
+      Object.keys(attributes).forEach((key) => {
+        initialEnabled[key] = true;
       });
-      return <span>{parts}</span>;
+      setEnabledFeatures(initialEnabled);
     }
-    // Array with objects/arrays inside
-    return (
-      <div style={{ paddingLeft: (level + 1) * 24 }} className="space-y-1">
-        {arr.map((item, idx) => (
-          <div key={idx}>{renderAny(item, level + 1)}</div>
-        ))}
-      </div>
-    );
-  };
+  }, [attributes]);
 
-  // Render any value type
-  const renderAny = (value, level) => {
-    if (isPrimitive(value)) return renderPrimitive(value);
-    if (Array.isArray(value)) return renderArray(value, level);
-    // object
-    return (
-      <div className="space-y-1" style={{ paddingLeft: (level + 1) * 24 }}>
-        {Object.entries(value || {}).map(([k, v]) =>
-          renderEntry(k, v, level + 1)
-        )}
-      </div>
-    );
-  };
-
-  // Render "key : value" lines with indentation and screenshot-like styles
-  const renderEntry = (key, value, level = 0) => {
-    const labelClass =
-      level === 0 ? "text-gray-500 font-semibold" : "text-gray-500"; // sub-keys lighter like “Top, middle, base”
-    const line = (
-      <div className="flex flex-wrap items-start">
-        <span className={labelClass}>{key}</span>
-        <span className="text-gray-500">{" : "}</span>
-        {/* If value is object (not array), break to next lines under this label for a nested block */}
-        {isPrimitive(value) || Array.isArray(value) ? (
-          <span className="ml-1">{renderAny(value, level)}</span>
-        ) : null}
-      </div>
-    );
-
-    if (!isPrimitive(value) && !Array.isArray(value)) {
-      return (
-        <div
-          key={key}
-          className="space-y-1"
-          style={{ paddingLeft: level * 24 }}
-        >
-          {line}
-          {/* Nested */}
-          <div>{renderAny(value, level)}</div>
-        </div>
-      );
+  // Format attribute value for display
+  const formatAttributeValue = (value) => {
+    if (value === null || value === undefined) return "";
+    if (Array.isArray(value)) {
+      return value.join(" , ");
     }
-
-    return (
-      <div key={key} className="space-y-1" style={{ paddingLeft: level * 24 }}>
-        {line}
-      </div>
-    );
+    return String(value);
   };
 
-  // Heading selection: prefer "Name" or "name"; else first string field; else default
-  const { headingKey, headingValue } = useMemo(() => {
-    if (!data || typeof data !== "object")
-      return { headingKey: null, headingValue: "Factsheet" };
-    const keys = Object.keys(data);
-    const nameKey = keys.find((k) => /^name$/i.test(k));
-    if (nameKey && typeof data[nameKey] === "string")
-      return { headingKey: nameKey, headingValue: data[nameKey] };
-    const firstStringKey = keys.find((k) => typeof data[k] === "string");
-    if (firstStringKey)
-      return { headingKey: null, headingValue: data[firstStringKey] };
-    return { headingKey: null, headingValue: "Factsheet" };
-  }, [data]);
+  // Format attribute key to Title Case
+  const formatAttributeKey = (key) => {
+    return key
+      .split("_")
+      .map((word) => word.charAt(0).toUpperCase() + word.slice(1))
+      .join(" ");
+  };
 
-  const detailEntries = useMemo(() => {
-    if (!data || typeof data !== "object") return [];
-    const keys = Object.keys(data);
-    return keys
-      .filter((k) => k !== headingKey) // omit "Name" if used for heading
-      .map((k) => [k, data[k]]);
-  }, [data, headingKey]);
+  const handleToggleFeature = (key) => {
+    setEnabledFeatures((prev) => ({
+      ...prev,
+      [key]: !prev[key],
+    }));
+  };
+
+  const handleSubmit = () => {
+    if (onSubmit) {
+      onSubmit({
+        comment,
+        enabledFeatures,
+        productData,
+      });
+    }
+    if (onClose) {
+      onClose();
+    }
+  };
+
+  const handleCancel = () => {
+    if (onClose) {
+      onClose();
+    }
+  };
 
   return (
     <div className="space-y-6">
       {/* Header */}
-      <div className="flex items-center justify-between">
-        <h1 className="text-2xl font-semibold text-gray-800">Factsheet</h1>
-        <Button
-          onClick={() => {
-            setJsonError("");
-            setOpenDrawer(true);
-          }}
-          className="rounded-full bg-cyan-600 hover:bg-cyan-700 text-white"
+      <div className="flex items-center gap-4">
+        <button
+          onClick={handleCancel}
+          className="flex items-center gap-2 px-4 py-2 text-sm font-medium text-gray-700 bg-white border border-gray-300 rounded-lg hover:bg-gray-50"
         >
-          + Add New
-        </Button>
+          <IoIosArrowBack className="w-4 h-4" />
+          Back
+        </button>
+        <h1 className="text-xl font-semibold text-[#3D4344]">Fact Sheet</h1>
       </div>
 
-      {/* Notes Card */}
-      <div className="bg-white rounded-3xl border border-gray-200 shadow-sm p-4 sm:p-5">
-        <div className="flex items-center justify-between mb-3">
-          <div className="text-gray-800 font-semibold">Notes</div>
-          <button
-            onClick={() => setIsEditingNotes((v) => !v)}
-            className="px-4 py-1.5 rounded-xl bg-gray-900 text-white text-sm font-medium hover:opacity-90"
-          >
-            {isEditingNotes ? "Save" : "Edit"}
-          </button>
-        </div>
-        <textarea
-          disabled={!isEditingNotes}
-          value={notes}
-          onChange={(e) => setNotes(e.target.value)}
-          className={`w-full min-h-[96px] rounded-2xl border px-4 py-3 outline-none ${
-            isEditingNotes
-              ? "border-cyan-600 focus:ring-2 focus:ring-cyan-500"
-              : "border-cyan-400 text-gray-500"
-          }`}
-          placeholder="Add notes about this factsheet..."
-        />
-      </div>
-
-      {/* Dynamic Factsheet Card */}
-      <div className="relative bg-white rounded-3xl border border-gray-200 shadow-sm p-6">
-        {/* Small chat-bubble icon */}
-        <div className="absolute right-4 top-4 h-8 w-8 rounded-lg bg-cyan-100 text-cyan-600 flex items-center justify-center">
-          {/* <MessageCircle className="h-4 w-4" /> */}
+      {/* Main Card */}
+      <div className="bg-white rounded-2xl border border-gray-200 shadow-sm p-6">
+        {/* Heading with Category, Product Name, and Link */}
+        <div className="mb-6">
+          <h2 className="text-lg font-semibold text-[#3D4344]">
+            {category && `${category} : `}
+            Product - {productName}
+            {productLink && (
+              <>
+                {" "}
+                <a
+                  href={productLink}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="text-[#188FB7] underline hover:text-[#147a9d]"
+                >
+                  {productName}
+                </a>
+              </>
+            )}
+          </h2>
         </div>
 
-        <h2 className="text-2xl font-semibold text-gray-800 mb-4">
-          {headingValue}
-        </h2>
+        {/* Features with Toggle Switches */}
+        <div className="space-y-4 mb-6 max-h-[400px] overflow-y-auto">
+          {attributes && Object.keys(attributes).length > 0 ? (
+            Object.entries(attributes).map(([key, value]) => {
+              const formattedKey = formatAttributeKey(key);
+              const formattedValue = formatAttributeValue(value);
+              const isEnabled = enabledFeatures[key] !== false;
 
-        <div className="space-y-2 text-gray-700">
-          {detailEntries.length === 0 ? (
-            <div className="text-gray-400">No details to display.</div>
+              return (
+                <div key={key} className="flex items-center gap-4">
+                  {/* Toggle Switch */}
+                  <label className="relative inline-flex items-center cursor-pointer">
+                    <input
+                      type="checkbox"
+                      checked={isEnabled}
+                      onChange={() => handleToggleFeature(key)}
+                      className="sr-only peer"
+                    />
+                    <div
+                      className="w-11 h-6 bg-gray-300 peer-focus:outline-none peer-focus:ring-4 peer-focus:ring-blue-300 rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-white after:peer-checked:bg-[#1994BE] after:peer-checked:border-[#1994BE]"
+                      style={
+                        isEnabled
+                          ? { border: "1px solid rgba(25, 148, 190, 0.36)" }
+                          : {}
+                      }
+                    ></div>
+                  </label>
+
+                  {/* Feature Label and Value */}
+                  <div className="flex-1">
+                    <span className="text-[#3D4344] font-semibold">
+                      {formattedKey} :
+                    </span>{" "}
+                    <span className="text-[#3D4344]">{formattedValue}</span>
+                  </div>
+                </div>
+              );
+            })
           ) : (
-            detailEntries.map(([k, v]) => renderEntry(k, v, 0))
+            <div className="text-gray-400 text-sm">No attributes available</div>
           )}
         </div>
+
+        {/* Comment Section */}
+        <div>
+          <textarea
+            value={comment}
+            onChange={(e) => setComment(e.target.value)}
+            placeholder="Add a Comment..."
+            className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-[#188FB7] focus:border-[#188FB7] resize-none"
+            rows={4}
+          />
+        </div>
       </div>
 
-      {/* Right Drawer for JSON input */}
-      <div
-        className={`fixed inset-0 z-50 ${
-          openDrawer ? "" : "pointer-events-none"
-        }`}
-        aria-hidden={!openDrawer}
-      >
-        {/* Backdrop */}
-        <div
-          className={`absolute inset-0 bg-black/30 transition-opacity ${
-            openDrawer ? "opacity-100" : "opacity-0"
-          }`}
-          onClick={() => setOpenDrawer(false)}
-        />
-        {/* Panel */}
-        <aside
-          className={`absolute right-0 top-0 h-full w-full max-w-2xl bg-white shadow-2xl rounded-l-2xl transform transition-transform ${
-            openDrawer ? "translate-x-0" : "translate-x-full"
-          }`}
-          role="dialog"
-          aria-modal="true"
+      {/* Action Buttons */}
+      <div className="flex justify-center gap-4 pb-6">
+        <button
+          onClick={handleCancel}
+          className="px-8 py-3 bg-white border border-gray-300 text-gray-700 font-medium rounded-lg hover:bg-gray-50 transition-colors"
         >
-          <div className="flex items-center justify-between px-6 py-4 border-b border-gray-200">
-            <h3 className="text-xl font-semibold text-gray-800">
-              Add New Factsheet
-            </h3>
-            <button
-              onClick={() => setOpenDrawer(false)}
-              className="h-9 w-9 inline-flex items-center justify-center rounded-full text-gray-600 hover:bg-gray-100"
-              aria-label="Close"
-            >
-              <svg
-                xmlns="http://www.w3.org/2000/svg"
-                className="h-5 w-5"
-                fill="none"
-                stroke="currentColor"
-                viewBox="0 0 24 24"
-              >
-                <path
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                  strokeWidth="2"
-                  d="M6 18L18 6M6 6l12 12"
-                />
-              </svg>
-            </button>
-          </div>
-
-          <div className="h-[calc(100%-96px)] overflow-auto px-6 py-5">
-            <label className="block text-sm font-medium text-gray-700 mb-2">
-              Factsheet JSON
-            </label>
-            <textarea
-              value={jsonText}
-              onChange={(e) => setJsonText(e.target.value)}
-              className={`w-full min-h-[360px] rounded-2xl border px-4 py-3 font-mono text-sm outline-none ${
-                jsonError
-                  ? "border-rose-400 focus:ring-2 focus:ring-rose-400"
-                  : "border-gray-300 focus:ring-2 focus:ring-cyan-500"
-              }`}
-              placeholder='Paste your JSON here... e.g. { "Name": "Belissimo", "Family": ["Fruity Floral"] }'
-            />
-            {jsonError && (
-              <p className="mt-2 text-sm text-rose-600">{jsonError}</p>
-            )}
-
-            <div className="mt-3 flex items-center gap-4">
-              <button
-                onClick={() =>
-                  setJsonText(JSON.stringify(exampleJson, null, 2))
-                }
-                className="text-cyan-600 hover:text-cyan-700 text-sm underline"
-              >
-                Load example JSON
-              </button>
-              <span className="text-xs text-gray-500">
-                Any keys and nesting are supported: strings, numbers, booleans,
-                arrays, and objects.
-              </span>
-            </div>
-          </div>
-
-          <div className="sticky bottom-0 w-full px-6 py-4 bg-white border-t border-gray-200">
-            <div className="flex justify-end gap-4">
-              <button
-                onClick={() => setOpenDrawer(false)}
-                className="h-11 px-8 rounded-2xl bg-gray-900 text-white font-medium hover:opacity-90"
-              >
-                Cancel
-              </button>
-              <button
-                onClick={applyJson}
-                className="h-11 px-8 rounded-2xl bg-cyan-600 text-white font-medium hover:bg-cyan-700"
-              >
-                Apply
-              </button>
-            </div>
-          </div>
-        </aside>
+          Cancel
+        </button>
+        <button
+          onClick={handleSubmit}
+          className="px-8 py-3 bg-[#188FB7] text-white font-medium rounded-lg hover:bg-[#147a9d] transition-colors"
+        >
+          Submit
+        </button>
       </div>
     </div>
   );

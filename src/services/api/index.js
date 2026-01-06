@@ -4,6 +4,15 @@
 // Catalog services
 export * from "./catalogService";
 
+// Client services
+export * from "./clientService";
+
+// Nudge Quality services
+export * from "./nudgeQualityService";
+
+// Sync State services
+export * from "./syncStateService";
+
 // You can add more service exports here as your app grows
 // Example:
 // export * from "./userService";

@@ -1,0 +1,1 @@
+export const PIPELINE_CLIENT_NAME = "sunglasses_catalog_v11";
