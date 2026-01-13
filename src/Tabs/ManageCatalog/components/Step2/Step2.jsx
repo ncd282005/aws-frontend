@@ -34,11 +34,17 @@ export default function Step2({
 
   const systemFields = [
     { key: "handle", label: "Product ID" },
-    { key: "tags", label: "Tags" },
-    { key: "url", label: "Url" },
-    { key: "price", label: "Price" },
     { key: "title", label: "Product Name" },
+    { key: "tags", label: "Tags" },
     { key: "product_category", label: "Product Category" },
+    { key: "body_html", label: "Description" },
+    { key: "vendor", label: "Vendor" },
+    { key: "product_type", label: "Product Type" },
+    { key: "variant_title", label: "Variant Title" },
+    { key: "price", label: "Price" },
+    { key: "compare_at_price", label: "Compare At Price" },
+    { key: "available", label: "Available" },
+    { key: "seo_description", label: "SEO Description" },
   ];
 
   // Use dynamic CSV columns passed from parent component
@@ -74,6 +80,57 @@ export default function Step2({
       return updated;
     });
   };
+
+  // Auto-fill field mappings when CSV columns are available
+  useEffect(() => {
+    if (csvColumns.length === 0) {
+      return;
+    }
+
+    // Create a map of CSV column values (normalized to lowercase) to their original values
+    const csvColumnMap = new Map();
+    csvColumns.forEach((col) => {
+      if (col.value) {
+        const normalizedKey = col.value.toLowerCase().trim();
+        csvColumnMap.set(normalizedKey, col.value);
+      }
+    });
+
+    // Auto-fill mappings for system fields that match CSV columns
+    setFieldMappings((prev) => {
+      const updated = { ...prev };
+      let hasChanges = false;
+
+      systemFields.forEach((field) => {
+        // Only auto-fill if not already mapped
+        if (!updated[field.key]?.target) {
+          // Normalize system field key for comparison
+          const normalizedFieldKey = field.key.toLowerCase().trim();
+          
+          // Check for exact match (case-insensitive)
+          if (csvColumnMap.has(normalizedFieldKey)) {
+            const matchedColumn = csvColumnMap.get(normalizedFieldKey);
+            updated[field.key] = {
+              target: matchedColumn,
+              dtype: getDataType(field.key),
+            };
+            hasChanges = true;
+          }
+        }
+      });
+
+      // Only update if there were changes
+      if (hasChanges) {
+        // Notify parent component of auto-filled mappings
+        if (onFieldMappingsChange) {
+          onFieldMappingsChange(updated);
+        }
+        return updated;
+      }
+
+      return prev;
+    });
+  }, [csvColumns]); // Run when CSV columns change
 
   // Notify parent on initial mount
   useEffect(() => {

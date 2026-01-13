@@ -8,7 +8,9 @@ import {
   toggleProductStatus,
   getNudgeQualityData,
   getActiveProducts,
+  runScripts,
 } from "../../services/api/catalogService";
+import { getSyncState } from "../../services/api/syncStateService";
 import { useClient } from "../../contexts/ClientContext";
 import { useSnackbar } from "../../contexts/SnackbarContext";
 import { NudgeQualityIcon, ActivateIcon, DeactivateIcon } from "../../assets";
@@ -27,6 +29,7 @@ export default function ManageCategory() {
   const [togglingCategoryAction, setTogglingCategoryAction] = useState(null); // "ACTIVE" or "IN ACTIVE"
   const [categoryMenuAnchor, setCategoryMenuAnchor] = useState(null);
   const [runningNudgeQuality, setRunningNudgeQuality] = useState(false);
+  const [processingCategories, setProcessingCategories] = useState(new Set()); // Track which categories are being processed
   const [activeProductIds, setActiveProductIds] = useState(new Set());
 
   useEffect(() => {
@@ -51,6 +54,9 @@ export default function ManageCategory() {
           }),
         ]);
 
+        console.log("productsResponse", productsResponse);
+        console.log("activeProductsResponse", activeProductsResponse);
+
         if (productsResponse.status && productsResponse.data) {
           setProducts(productsResponse.data);
         } else {
@@ -73,6 +79,45 @@ export default function ManageCategory() {
     };
 
     loadProducts();
+  }, [clientName]);
+
+  // Check sync state on mount and when clientName changes to restore processing state
+  useEffect(() => {
+    const checkSyncState = async () => {
+      if (!clientName) {
+        setProcessingCategories(new Set());
+        return;
+      }
+
+      try {
+        const syncStateResponse = await getSyncState(clientName);
+        if (syncStateResponse.status && syncStateResponse.data) {
+          const syncState = syncStateResponse.data;
+          
+          // If scripts are running, restore processing state for selected categories
+          if (syncState.isRunningScripts && syncState.selectedCategories && syncState.selectedCategories.length > 0) {
+            const processingSet = new Set(syncState.selectedCategories);
+            setProcessingCategories(processingSet);
+            console.log("Restored processing state for categories:", Array.from(processingSet));
+          } else {
+            // Scripts are not running, clear processing state
+            setProcessingCategories(new Set());
+          }
+        }
+      } catch (error) {
+        console.error("Error checking sync state:", error);
+        // Don't set processing state if we can't check
+      }
+    };
+
+    checkSyncState();
+
+    // Poll sync state every 10 seconds to check if processing completed
+    const pollInterval = setInterval(checkSyncState, 10000);
+
+    return () => {
+      clearInterval(pollInterval);
+    };
   }, [clientName]);
 
   // Handler for toggling category status (activate/deactivate all products in category)
@@ -133,7 +178,7 @@ export default function ManageCategory() {
 
       const categoryConfig = {
         texts_jsonl: `s3://my-researcher1-output-bucket-1761728264/${clientName}/artifacts/${normalizedCategory}/ProductCues.jsonl`,
-        normalized_jsonl: `s3://researcher2/${clientName}/Wallets.jsonl`,
+        normalized_jsonl: `s3://researcher2/${clientName}/${normalizedCategory}.jsonl`,
         schema_spec: `s3://my-researcher1-output-bucket-1761728264/${clientName}/artifacts/${normalizedCategory}/bundle/SchemaSpec.json`,
         index: clientName,
         namespace_routing_field: "gender_target",
@@ -236,6 +281,51 @@ export default function ManageCategory() {
       }
     } finally {
       setRunningNudgeQuality(false);
+    }
+  };
+
+  // Handler to process a single category using the same backend scripts as "Process Now" in step 3
+  const handleProcessCategory = async (category) => {
+    setOpenCategoryMenuId(null);
+    setCategoryMenuAnchor(null);
+
+    if (!clientName) {
+      showError("Please select a client first");
+      return;
+    }
+
+    try {
+      // Add category to processing set
+      setProcessingCategories((prev) => new Set(prev).add(category));
+
+      const selectedCategories = [category];
+      console.log("Processing single category via scripts:", selectedCategories);
+
+      const response = await runScripts(clientName, selectedCategories);
+      console.log("Single category scripts response:", response);
+
+      showSuccess(
+        response.message ||
+          `Processing started for category "${category}". You can monitor progress from the sync status.`
+      );
+      
+      // Note: Don't remove from processingCategories here - let the polling sync state check handle it
+      // The backend will update sync state when scripts complete, and our polling will detect that
+    } catch (error) {
+      console.error("Error processing single category via scripts:", error);
+      const errorData = error.response?.data || {};
+      const errorMessage =
+        errorData.message ||
+        error.message ||
+        `Failed to process category "${category}". Please try again.`;
+      showError(errorMessage);
+      
+      // Remove from processing set on error
+      setProcessingCategories((prev) => {
+        const newSet = new Set(prev);
+        newSet.delete(category);
+        return newSet;
+      });
     }
   };
 
@@ -600,26 +690,25 @@ export default function ManageCategory() {
                       const categoryRow = categoryData.find(
                         (c) => c.id === openCategoryMenuId
                       );
+                      console.log("categoryRow", categoryRow);
+                      console.log("categoryData", categoryData);
                       if (!categoryRow) return null;
 
                       const hasUnprocessed =
                         (categoryRow.unprocessedCount || 0) > 0;
 
                       if (hasUnprocessed) {
+                        const isProcessing = processingCategories.has(categoryRow.category);
                         return (
                           <button
                             onClick={(e) => {
                               e.stopPropagation();
-                              console.log(
-                                "Process category clicked:",
-                                categoryRow.category
-                              );
-                              setOpenCategoryMenuId(null);
-                              setCategoryMenuAnchor(null);
+                              handleProcessCategory(categoryRow.category);
                             }}
-                            className="w-full text-left px-4 py-2 text-sm text-gray-700 hover:bg-gray-100"
+                            disabled={isProcessing}
+                            className="w-full text-left px-4 py-2 text-sm text-gray-700 hover:bg-gray-100 disabled:opacity-50 disabled:cursor-not-allowed"
                           >
-                            Process
+                            {isProcessing ? "Processing..." : "Process"}
                           </button>
                         );
                       }

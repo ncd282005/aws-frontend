@@ -97,7 +97,7 @@ export const runScripts = async (clientName, categories = []) => {
     "/admin/run-scripts",
     { clientName, categories },
     {
-      timeout: 3600000, // 1 hour timeout to match backend
+      timeout: 10000000, // 10 hour timeout to match backend
     }
   );
   return response.data;
@@ -138,7 +138,7 @@ export const toggleProductStatus = async (
       categoryConfig,
     },
     {
-      timeout: 3600000, // 1 hour timeout to match backend
+      timeout: 10000000, // 10 hour timeout to match backend
     }
   );
   return response.data;

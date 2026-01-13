@@ -126,7 +126,7 @@ export default function ManageProducts() {
       // For now using placeholder structure - update with real paths
       const categoryConfig = {
         texts_jsonl: `s3://my-researcher1-output-bucket-1761728264/${clientName}/artifacts/${normalizedCategory}/ProductCues.jsonl`,
-        normalized_jsonl: `s3://researcher2/${clientName}/Wallets.jsonl`,
+        normalized_jsonl: `s3://researcher2/${clientName}/${normalizedCategory}.jsonl`,
         schema_spec: `s3://my-researcher1-output-bucket-1761728264/${clientName}/artifacts/${normalizedCategory}/bundle/SchemaSpec.json`,
         index: clientName,
         namespace_routing_field: "gender_target",
@@ -366,6 +366,9 @@ export default function ManageProducts() {
   const filteredProducts = useMemo(() => {
     let filtered = products;
 
+    // Filter out unprocessed products
+    filtered = filtered.filter((product) => product.processing !== "UNPROCESSED");
+
     // Filter by search query
     if (query.trim()) {
       const lowerQuery = query.toLowerCase();
@@ -395,14 +398,13 @@ export default function ManageProducts() {
     return filtered;
   }, [products, query, selectedCategories, selectedStatus, activeProductIds]);
 
-  // Calculate stats from products
+  // Calculate stats from products (excluding unprocessed)
   const calculatedStats = useMemo(() => {
-    const total = products.length;
-    const active = products.filter((p) => activeProductIds.has(p.id)).length;
-    const inactive = products.filter((p) => !activeProductIds.has(p.id)).length;
-    const unprocessed = products.filter(
-      (p) => p.processing === "PROCESSING"
-    ).length;
+    // Filter out unprocessed products for stats calculation
+    const processedProducts = products.filter((p) => p.processing !== "UNPROCESSED");
+    const total = processedProducts.length;
+    const active = processedProducts.filter((p) => activeProductIds.has(p.id)).length;
+    const inactive = processedProducts.filter((p) => !activeProductIds.has(p.id)).length;
 
     return [
       {

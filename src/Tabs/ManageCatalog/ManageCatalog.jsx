@@ -1,7 +1,14 @@
 import { useState, useEffect, useRef, useMemo } from "react";
 import { useNavigate } from "react-router-dom";
-import { uploadCsvToS3, uploadJsonConfig, runScripts } from "../../services/api/catalogService";
-import { getSyncState, saveSyncState } from "../../services/api/syncStateService";
+import {
+  uploadCsvToS3,
+  uploadJsonConfig,
+  runScripts,
+} from "../../services/api/catalogService";
+import {
+  getSyncState,
+  saveSyncState,
+} from "../../services/api/syncStateService";
 import { useCsvFile } from "./hooks/useCsvFile";
 import { usePipelinePolling } from "./hooks/usePipelinePolling";
 import { useSyncErrors } from "./hooks/useSyncErrors";
@@ -22,10 +29,16 @@ import Swal from "sweetalert2";
 const systemFields = [
   "handle",
   "tags",
-  "url",
   "price",
   "title",
   "product_category",
+  "body_html",
+  "vendor",
+  "product_type",
+  "variant_title",
+  "compare_at_price",
+  "available",
+  "seo_description",
 ];
 
 export default function ManageCatalog() {
@@ -59,8 +72,10 @@ export default function ManageCatalog() {
     resetPipelineState,
   } = usePipelinePolling(s3BucketName, null);
 
-  const { syncErrorPayload, lastErrorCheck, clearSyncErrors } =
-    useSyncErrors(pipelineStatusState, s3BucketName);
+  const { syncErrorPayload, lastErrorCheck, clearSyncErrors } = useSyncErrors(
+    pipelineStatusState,
+    s3BucketName
+  );
 
   const {
     processedProducts,
@@ -82,6 +97,16 @@ export default function ManageCatalog() {
     if (!csvFile || csvColumns.length === 0) {
       return false;
     }
+
+    console.log("fieldMappings", fieldMappings);
+    console.log("systemFields", systemFields);
+    console.log(
+      "result",
+      systemFields.every((fieldKey) => {
+        const mapping = fieldMappings[fieldKey];
+        return mapping && mapping.target && mapping.target.trim() !== "";
+      })
+    );
 
     // Check if all system fields have a non-empty target mapping
     return systemFields.every((fieldKey) => {
@@ -234,7 +259,9 @@ export default function ManageCatalog() {
             resetProcessedProducts();
 
             // Proceed to step 3 and start pipeline polling
-            console.log("[ManageCatalog] Both CSV and JSON uploaded successfully. Starting pipeline polling...");
+            console.log(
+              "[ManageCatalog] Both CSV and JSON uploaded successfully. Starting pipeline polling..."
+            );
             setActiveStep(3);
             // Start pipeline polling immediately after successful upload
             startPipelinePolling();
@@ -317,7 +344,9 @@ export default function ManageCatalog() {
         !syncErrorPayload &&
         processedProducts.length > 0
       ) {
-        console.log("Pipeline succeeded, show categories - proceed to products view");
+        console.log(
+          "Pipeline succeeded, show categories - proceed to products view"
+        );
         const selectedCategories = processedProducts
           .filter((item) => item._selected)
           .map((item) => item.category);
@@ -362,7 +391,10 @@ export default function ManageCatalog() {
             scriptsStartedAt: new Date().toISOString(),
             selectedCategories,
           };
-          console.log("Saving sync state with isRunningScripts=true:", syncStateData);
+          console.log(
+            "Saving sync state with isRunningScripts=true:",
+            syncStateData
+          );
           const saveResponse = await saveSyncState(syncStateData);
           console.log("Sync state saved successfully:", saveResponse);
         } catch (syncError) {
@@ -378,38 +410,47 @@ export default function ManageCatalog() {
           console.log("Running scripts");
           const response = await runScripts(clientName, selectedCategories);
           console.log("Scripts response:", response);
-          
+
           // Scripts completed - backend already updated sync state
           setIsRunningScripts(false);
-          
+
           // Show success message regardless of response status
           setScriptsSuccess({
             message: response.message || "Scripts executed successfully",
           });
-          
+
           // Redirect will be handled by the scriptsSuccess useEffect
         } catch (error) {
           console.error("Error running scripts:", error);
-          
+
           // Update local state
           setIsRunningScripts(false);
           setScriptsError(null);
           setScriptsSuccess(null);
-          
+
           // Format error for SyncError component
           const errorData = error.response?.data || {};
-          const errorMessage = errorData.message || error.message || "Product processing failed. Please reupload your CSV file and try again.";
-          
+          const errorMessage =
+            errorData.message ||
+            error.message ||
+            "Product processing failed. Please reupload your CSV file and try again.";
+
           // Create error payload in SyncError format
           const errors = [];
           if (errorData.error || errorData.stderr) {
             errors.push({
-              error: errorData.error || errorData.stderr || "Script execution failed",
-              message: errorData.error || errorData.stderr || "Script execution failed",
+              error:
+                errorData.error ||
+                errorData.stderr ||
+                "Script execution failed",
+              message:
+                errorData.error ||
+                errorData.stderr ||
+                "Script execution failed",
               reason: errorData.message || "Unknown error",
             });
           }
-          
+
           const stats = {};
           if (errorData.r1Completed !== undefined) {
             stats.r1_completed = errorData.r1Completed ? "Yes" : "No";
@@ -417,15 +458,18 @@ export default function ManageCatalog() {
           if (errorData.stdout) {
             stats.stdout = errorData.stdout;
           }
-          
+
           setScriptErrorPayload({
             message: errorMessage,
-            errors: errors.length > 0 ? errors : [{ error: errorMessage, message: errorMessage }],
+            errors:
+              errors.length > 0
+                ? errors
+                : [{ error: errorMessage, message: errorMessage }],
             stats: Object.keys(stats).length > 0 ? stats : {},
             lastCheckedAt: new Date().toISOString(),
             downloadUrl: null,
           });
-          
+
           // Don't reset sync state here - let user acknowledge error first
           // Stay on step 3 to show the error
         } finally {
@@ -522,7 +566,9 @@ export default function ManageCatalog() {
       }
       // Phase 2: Disable if loading categories, no categories available, or no categories selected
       if (pipelineStatusState === "success" && categoryProducts.length === 0) {
-        const hasSelectedCategory = processedProducts.some((item) => item._selected);
+        const hasSelectedCategory = processedProducts.some(
+          (item) => item._selected
+        );
         return (
           fetchingProcessedProducts ||
           processedProducts.length === 0 ||
@@ -573,48 +619,57 @@ export default function ManageCatalog() {
       try {
         setLoadingSyncState(true);
         const response = await getSyncState(clientName);
-        
+
         if (response.status && response.data) {
           const syncState = response.data;
-          
+
           // Set last sync date if available
           if (syncState.lastSyncDate) {
             setLastSyncDate(new Date(syncState.lastSyncDate));
           }
-          
+
           // If sync is completed, show the completed screen
           if (syncState.status === "completed") {
             // Already set lastSyncDate above, will show completed screen
             setLoadingSyncState(false);
             return;
           }
-          
+
           // If sync failed, show error on step 3 until user acknowledges it
           // Backend sets currentStep to 1 on failure, but we show error on step 3
           if (syncState.status === "failed") {
-            console.log("Sync state shows failed status - showing error on step 3");
+            console.log(
+              "Sync state shows failed status - showing error on step 3"
+            );
             setActiveStep(3);
             setIsRunningScripts(false);
             // Format error for SyncError component
             setScriptErrorPayload({
-              message: "Script execution failed. Please check the error details below.",
-              errors: [{ 
-                error: "Script execution failed", 
-                message: "r1.sh or r2.sh script execution failed during processing",
-                reason: "Check backend logs for detailed error information"
-              }],
+              message:
+                "Script execution failed. Please check the error details below.",
+              errors: [
+                {
+                  error: "Script execution failed",
+                  message:
+                    "r1.sh or r2.sh script execution failed during processing",
+                  reason: "Check backend logs for detailed error information",
+                },
+              ],
               stats: {},
               lastCheckedAt: new Date().toISOString(),
               downloadUrl: null,
             });
             // Restore field mappings if available (so user can see what they had)
-            if (syncState.fieldMappings && Object.keys(syncState.fieldMappings).length > 0) {
+            if (
+              syncState.fieldMappings &&
+              Object.keys(syncState.fieldMappings).length > 0
+            ) {
               setFieldMappings(syncState.fieldMappings);
             }
             setLoadingSyncState(false);
             return;
           }
-          
+
           // If sync is in progress, restore to the appropriate step
           if (syncState.status === "in_progress" && syncState.currentStep) {
             console.log("Restoring sync state:", {
@@ -622,20 +677,23 @@ export default function ManageCatalog() {
               isRunningScripts: syncState.isRunningScripts,
               status: syncState.status,
             });
-            
+
             setActiveStep(syncState.currentStep);
-            
+
             // Restore field mappings if available
-            if (syncState.fieldMappings && Object.keys(syncState.fieldMappings).length > 0) {
+            if (
+              syncState.fieldMappings &&
+              Object.keys(syncState.fieldMappings).length > 0
+            ) {
               setFieldMappings(syncState.fieldMappings);
             }
-            
+
             // If scripts are running, restore that state
             if (syncState.isRunningScripts === true) {
               console.log("Restoring isRunningScripts to true");
               setIsRunningScripts(true);
             }
-            
+
             // If we're on step 3, start pipeline polling (unless scripts are running)
             if (syncState.currentStep === 3 && !syncState.isRunningScripts) {
               startPipelinePolling();
@@ -651,7 +709,13 @@ export default function ManageCatalog() {
     };
 
     loadSyncState();
-  }, [clientName, startPipelinePolling, clearCsvFile, resetPipelineState, resetProcessedProducts]);
+  }, [
+    clientName,
+    startPipelinePolling,
+    clearCsvFile,
+    resetPipelineState,
+    resetProcessedProducts,
+  ]);
 
   // Handle redirect when scripts complete successfully
   useEffect(() => {
@@ -660,20 +724,23 @@ export default function ManageCatalog() {
         console.log("[ManageCatalog] Redirect already initiated, skipping...");
         return;
       }
-      
-      console.log("[ManageCatalog] scriptsSuccess detected, setting up redirect...", {
-        scriptsSuccess,
-        activeStep,
-        redirectInitiated: redirectInitiatedRef.current,
-      });
+
+      console.log(
+        "[ManageCatalog] scriptsSuccess detected, setting up redirect...",
+        {
+          scriptsSuccess,
+          activeStep,
+          redirectInitiated: redirectInitiatedRef.current,
+        }
+      );
       redirectInitiatedRef.current = true;
-      
+
       const redirectTimer = setTimeout(() => {
         console.log("[ManageCatalog] Executing redirect to manage-products");
         // Use window.location for more reliable redirect
         window.location.href = "/manage-catalog/manage-products";
       }, 2000);
-      
+
       return () => {
         clearTimeout(redirectTimer);
       };
@@ -682,7 +749,12 @@ export default function ManageCatalog() {
 
   // Poll for scripts completion ONLY when scripts are running on step 3
   useEffect(() => {
-    if (!clientName || !isRunningScripts || activeStep !== 3 || scriptsSuccess) {
+    if (
+      !clientName ||
+      !isRunningScripts ||
+      activeStep !== 3 ||
+      scriptsSuccess
+    ) {
       return; // Only poll when scripts are running on step 3 and no success yet
     }
 
@@ -692,50 +764,68 @@ export default function ManageCatalog() {
     const checkScriptsCompletion = async () => {
       try {
         const response = await getSyncState(clientName);
-        
+
         if (response.status && response.data) {
           const syncState = response.data;
-          
+
           // If scripts failed, handle the failure
-          if (syncState.isRunningScripts === false && syncState.status === "failed" && isMounted) {
+          if (
+            syncState.isRunningScripts === false &&
+            syncState.status === "failed" &&
+            isMounted
+          ) {
             console.log("[ManageCatalog] Scripts failed detected via polling");
             clearInterval(pollingInterval);
             setIsRunningScripts(false);
             setScriptsError(null);
             setScriptsSuccess(null);
-            
+
             // Format error for SyncError component
-            const errorMessage = "Script execution failed. Please check the error details below.";
+            const errorMessage =
+              "Script execution failed. Please check the error details below.";
             setScriptErrorPayload({
               message: errorMessage,
-              errors: [{ 
-                error: "Script execution failed", 
-                message: "r1.sh or r2.sh script execution failed during processing",
-                reason: "Check backend logs for detailed error information"
-              }],
+              errors: [
+                {
+                  error: "Script execution failed",
+                  message:
+                    "r1.sh or r2.sh script execution failed during processing",
+                  reason: "Check backend logs for detailed error information",
+                },
+              ],
               stats: {},
               lastCheckedAt: new Date().toISOString(),
               downloadUrl: null,
             });
-            
+
             // Don't reset sync state here - let user acknowledge error first
             // Stay on step 3 to show the error
             return;
           }
-          
+
           // If scripts are no longer running and status is completed, scripts have finished
-          if (syncState.isRunningScripts === false && syncState.status === "completed" && isMounted) {
-            console.log("[ManageCatalog] Scripts completed detected via polling");
+          if (
+            syncState.isRunningScripts === false &&
+            syncState.status === "completed" &&
+            isMounted
+          ) {
+            console.log(
+              "[ManageCatalog] Scripts completed detected via polling"
+            );
             clearInterval(pollingInterval);
             setIsRunningScripts(false);
             setScriptsSuccess({
-              message: "Scripts executed successfully. Redirecting to Manage Products...",
+              message:
+                "Scripts executed successfully. Redirecting to Manage Products...",
             });
             // Redirect will be handled by the scriptsSuccess useEffect above
           }
         }
       } catch (error) {
-        console.error("[ManageCatalog] Error checking scripts completion:", error);
+        console.error(
+          "[ManageCatalog] Error checking scripts completion:",
+          error
+        );
         // Continue polling on error
       }
     };
@@ -750,7 +840,15 @@ export default function ManageCatalog() {
         clearInterval(pollingInterval);
       }
     };
-  }, [clientName, isRunningScripts, activeStep, scriptsSuccess, showError, resetPipelineState, resetProcessedProducts]);
+  }, [
+    clientName,
+    isRunningScripts,
+    activeStep,
+    scriptsSuccess,
+    showError,
+    resetPipelineState,
+    resetProcessedProducts,
+  ]);
 
   // Save selected categories to localStorage whenever they change
   useEffect(() => {
@@ -758,7 +856,7 @@ export default function ManageCatalog() {
       const selectedCategories = processedProducts
         .filter((item) => item._selected)
         .map((item) => item.category);
-      
+
       if (selectedCategories.length > 0) {
         localStorage.setItem(
           "gardenia_selected_categories",
@@ -774,7 +872,7 @@ export default function ManageCatalog() {
       const selectedCategories = processedProducts
         .filter((item) => item._selected)
         .map((item) => item.category);
-      
+
       if (selectedCategories.length > 0) {
         localStorage.setItem(
           "gardenia_selected_categories",
@@ -813,7 +911,8 @@ export default function ManageCatalog() {
               No Client Selected
             </h3>
             <p className="text-gray-500">
-              Please select a client from the dropdown in the header to continue.
+              Please select a client from the dropdown in the header to
+              continue.
             </p>
           </div>
         </div>
@@ -1004,10 +1103,11 @@ export default function ManageCatalog() {
       {/* Show button when script errors exist so user can acknowledge */}
       {!(
         (isSyncingPipeline ||
-        pipelineStatusState === "syncing" ||
-        pipelineStatusState === "pending" ||
-        isRunningScripts ||
-        scriptsSuccess) && !scriptErrorPayload
+          pipelineStatusState === "syncing" ||
+          pipelineStatusState === "pending" ||
+          isRunningScripts ||
+          scriptsSuccess) &&
+        !scriptErrorPayload
       ) && (
         <ActionButtons
           showCancelButton={showCancelButton}

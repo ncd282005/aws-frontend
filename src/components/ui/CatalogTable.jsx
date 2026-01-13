@@ -97,6 +97,8 @@ export default function CatalogTable({
   }, [data, rowsWithId, isRowSelected, selectable]);
 
   // Handle selectAllChecked prop changes
+  // Only sync when selectAllChecked is true (to select all)
+  // Don't auto-clear when it becomes false, as that can happen from single row unselection
   useEffect(() => {
     if (!selectable || isInternalSelectionRef.current) {
       return;
@@ -107,34 +109,46 @@ export default function CatalogTable({
       if (selectedRows.length !== allRowIds.length) {
         setSelectedRows(allRowIds);
       }
-    } else if (!selectAllChecked && selectedRows.length > 0 && selectedRows.length === rowsWithId.length) {
-      setSelectedRows([]);
     }
+    // Removed the else if block that was clearing selections when selectAllChecked became false
+    // This was causing all selections to be cleared when unselecting a single row
+    // Clearing is now handled properly through onRowSelect when user clicks select-all checkbox
   }, [selectAllChecked, selectable, rowsWithId.length, selectedRows.length]);
 
   // Handle selection changes from DataGrid
   const handleSelectionChange = (newSelection) => {
     isInternalSelectionRef.current = true;
-    setSelectedRows(newSelection);
-
-    // Check if all rows are selected
-    const allSelected = newSelection.length === rowsWithId.length && rowsWithId.length > 0;
     
-    // Update selectAllChecked state if needed
-    if (allSelected !== selectAllChecked && onSelectAllChange) {
-      onSelectAllChange(allSelected);
-    }
-
-    // Find the rows that were toggled
+    // Find the rows that were toggled BEFORE updating state
     const previousSelectedSet = new Set(selectedRows);
     const newSelectedSet = new Set(newSelection);
+    const previousCount = selectedRows.length;
+    const newCount = newSelection.length;
 
     // Find added or removed rows
     const addedRows = newSelection.filter((id) => !previousSelectedSet.has(id));
     const removedRows = selectedRows.filter((id) => !newSelectedSet.has(id));
+    const changedRowIds = [...addedRows, ...removedRows];
+    
+    // Check if this is a select-all checkbox operation:
+    // 1. All rows are being selected at once (went from some/none to all)
+    // 2. All rows are being unselected at once (went from all to none)
+    const isSelectingAll = newCount === rowsWithId.length && previousCount !== rowsWithId.length && rowsWithId.length > 0;
+    const isUnselectingAll = newCount === 0 && previousCount === rowsWithId.length && rowsWithId.length > 0;
+    const isSelectAllOperation = isSelectingAll || isUnselectingAll;
+    
+    setSelectedRows(newSelection);
+
+    // Check if all rows are selected
+    const allSelected = newCount === rowsWithId.length && rowsWithId.length > 0;
+    
+    // Only call onSelectAllChange if this was a select-all checkbox operation
+    // Don't call it when individual rows are selected/unselected
+    if (isSelectAllOperation && allSelected !== selectAllChecked && onSelectAllChange) {
+      onSelectAllChange(allSelected);
+    }
 
     // Call onRowSelect for changed rows
-    const changedRowIds = [...addedRows, ...removedRows];
     changedRowIds.forEach((rowId) => {
       const rowIndex = rowsWithId.findIndex((row) => row.id === rowId);
       if (rowIndex >= 0) {

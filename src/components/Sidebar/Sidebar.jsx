@@ -16,6 +16,7 @@ import { HiOutlineSquares2X2 as AppearanceThemeIcon } from "react-icons/hi2";
 import { HiOutlineLightBulb as AssistedKnowledgeIcon } from "react-icons/hi";
 import { HiOutlineDocumentDuplicate } from "react-icons/hi2";
 import { HiOutlineLogout } from "react-icons/hi";
+import { HiOutlineChartBar } from "react-icons/hi2";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import { useAuth } from "../../contexts/AuthContext";
 
@@ -27,6 +28,12 @@ const navItems = [
   //   path: "/dashboard",
   // },
   // { id: "analytics", name: "Analytics", icon: FiTool, path: "/analytics" },
+  {
+    id: "charts",
+    name: "Analytics",
+    icon: FiTool,
+    path: "/charts",
+  },
   {
     id: "clients",
     name: "Clients",
@@ -67,26 +74,26 @@ const navItems = [
       },
     ],
   },
-  // {
-  //   id: "manage-experience",
-  //   name: "Manage Experience",
-  //   icon: UserStarIcon,
-  //   path: "/manage-experience",
-  //   children: [
-  //     {
-  //       id: "appearance-theme",
-  //       name: "Appearance & Theme",
-  //       icon: AppearanceThemeIcon,
-  //       path: "/manage-experience/appearance-theme",
-  //     },
-  //     {
-  //       id: "assisted-knowledge",
-  //       name: "Assisted Knowledge",
-  //       icon: AssistedKnowledgeIcon,
-  //       path: "/manage-experience/assisted-knowledge",
-  //     },
-  //   ],
-  // },
+  {
+    id: "manage-experience",
+    name: "Manage Experience",
+    icon: UserStarIcon,
+    path: "/manage-experience",
+    children: [
+      {
+        id: "appearance-theme",
+        name: "Appearance & Theme",
+        icon: AppearanceThemeIcon,
+        path: "/manage-experience/appearance-theme",
+      },
+      // {
+      //   id: "assisted-knowledge",
+      //   name: "Assisted Knowledge",
+      //   icon: AssistedKnowledgeIcon,
+      //   path: "/manage-experience/assisted-knowledge",
+      // },
+    ],
+  },
   // { id: "setup", name: "Setup", icon: CiSettings, path: "/setup" },
   // { id: "admin", name: "Admin", icon: LuSquareUserRound, path: "/admin" },
 ];
@@ -139,7 +146,7 @@ export default function Sidebar({ collapsed, toggleSidebar }) {
 
   return (
     <div
-      className={`max-w-[260px] bg-white border-r border-gray-200 flex flex-col transition-all duration-300 ease-in-out`}
+      className={`w-[300px] max-w-[300px] bg-white border-r border-gray-200 flex flex-col transition-all duration-300 ease-in-out`}
       onMouseEnter={() => setHovering(true)}
       onMouseLeave={() => setHovering(false)}
     >
@@ -150,16 +157,16 @@ export default function Sidebar({ collapsed, toggleSidebar }) {
               {item.children ? (
                 <div
                   className={
-                    isAnyChildActive(item) ? "bg-black rounded-lg" : "bg-[#F9F9F9]"
+                    isAnyChildActive(item) ? "bg-[#3D4344] rounded-lg overflow-hidden" : "bg-[#F9F9F9] rounded-lg"
                   }
                 >
                   <button
                     onClick={() => toggleMenu(item.id)}
-                    className={`w-full flex items-center justify-between gap-3 px-2 py-3 text-sm font-medium rounded-lg ${
+                    className={`w-full flex items-center justify-between gap-3 px-2 py-3 text-sm font-medium ${
                       location.pathname.startsWith(item.path) ||
                       isAnyChildActive(item)
                         ? "bg-[#595C5C00] text-white"
-                        : "text-gray-500 hover:bg-gray-100 transition-colors duration-300"
+                        : "text-gray-500 hover:bg-gray-100 transition-colors duration-300 rounded-lg"
                     }`}
                     title={!isExpanded ? item.name : ""}
                   >
@@ -193,18 +200,22 @@ export default function Sidebar({ collapsed, toggleSidebar }) {
                   </button>
                   {isExpanded && expandedMenus[item.id] && (
                     <ul
-                      className={`ml-3 mt-1 space-y-1 ${
-                        isAnyChildActive(item) ? "bg-black pb-2" : ""
+                      className={`mt-1 space-y-1 px-[14px] ${
+                        isAnyChildActive(item) ? "bg-[#3D4344] pb-2" : ""
                       }`}
                     >
-                      {item.children.map((child) => (
+                      {item.children.map((child, index) => (
                         <li key={child.id}>
                           <Link
                             to={child.path}
-                            className={`flex items-center px-4 py-3 text-sm rounded-lg ${
+                            className={`flex items-center pl-7 pr-4 py-3 text-sm ${
+                              index === item.children.length - 1 ? "rounded-br-lg" : "rounded-lg"
+                            } ${
                               isChildActive(child.path)
                                 ? "bg-[#595C5C] text-white"
-                                : "text-gray-500 hover:bg-[#595C5C] transition-colors duration-300"
+                                : isAnyChildActive(item)
+                                ? "text-[#FFFFFF] hover:bg-[#595C5C] transition-colors duration-300"
+                                : "text-[#9197B3] hover:bg-gray-100 transition-colors duration-300"
                             }`}
                           >
                             <child.icon className="h-4 w-4 mr-3" />
@@ -218,7 +229,7 @@ export default function Sidebar({ collapsed, toggleSidebar }) {
               ) : (
                 <Link
                   to={item.path}
-                  className={`flex items-center px-6 py-3 text-sm font-medium rounded-lg ${
+                  className={`flex items-center px-3 py-3 text-sm font-medium rounded-lg ${
                     location.pathname.startsWith(item.path)
                       ? "bg-gray-800 text-white"
                       : "text-gray-500 hover:bg-gray-100 transition-colors duration-300"

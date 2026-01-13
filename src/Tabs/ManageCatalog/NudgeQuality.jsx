@@ -505,7 +505,7 @@ export default function NudgeQuality() {
                       `DYK - ${questionIndex + 1}`
                     ) : (
                       <>
-                        Feature - {facetName} <span>({featurePercentage}%)</span>
+                        Feature - {facetName}
                       </>
                     )}
                   </span>
@@ -669,12 +669,10 @@ export default function NudgeQuality() {
                 questionnaireData.questions[
                   editingQuestionIndex
                 ].facet_to_ask?.replace("attr.", "") || "Unknown"
-              } (${getFeaturePercentage(
-                questionnaireData.questions[editingQuestionIndex]
-              )}%)`
+              }`
             : "Edit Question"
         }
-        size="2xl"
+        size="7xl"
       >
         {editingQuestionData && (
           <div className="space-y-6">
@@ -744,8 +742,28 @@ export default function NudgeQuality() {
                 </div>
               </>
             ) : (
-              // MCQ Edit Form: Options
+              // MCQ Edit Form: Question and Options
               <div className="space-y-4">
+                {/* Question Text Field */}
+                <div>
+                  <label className="block text-sm font-semibold text-[#3D4344] mb-2">
+                    Question
+                  </label>
+                  <textarea
+                    value={editingQuestionData.question_text || ""}
+                    onChange={(e) =>
+                      setEditingQuestionData({
+                        ...editingQuestionData,
+                        question_text: e.target.value,
+                      })
+                    }
+                    className="w-full px-4 py-2 border border-[#188FB7] rounded-lg focus:outline-none focus:ring-2 focus:ring-[#188FB7] text-[#3D4344] resize-none"
+                    placeholder="Enter question text"
+                    rows={2}
+                  />
+                </div>
+                
+                {/* Options */}
                 {editingQuestionData.options?.map((option, optionIndex) => (
                   <div key={optionIndex} className="space-y-2">
                     <div className="grid grid-cols-2 gap-4">
@@ -773,8 +791,7 @@ export default function NudgeQuality() {
                         <label className="block text-sm font-semibold text-[#3D4344] mb-2">
                           Tooltip
                         </label>
-                        <input
-                          type="text"
+                        <textarea
                           value={option.description || ""}
                           onChange={(e) =>
                             handleUpdateOption(
@@ -785,6 +802,7 @@ export default function NudgeQuality() {
                           }
                           className="w-full px-4 py-2 border border-[#188FB7] rounded-lg focus:outline-none focus:ring-2 focus:ring-[#188FB7] text-[#3D4344]"
                           placeholder="Enter tooltip"
+                          rows={3}
                         />
                       </div>
                     </div>

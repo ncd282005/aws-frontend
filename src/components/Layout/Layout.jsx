@@ -26,11 +26,10 @@ export default function Layout({ children, activeTab, setActiveTab }) {
         <div className="flex items-center justify-between px-4 sm:px-6 py-3">
           <div className="flex items-center space-x-4">
             <button
-              onClick={toggleSidebar}
               className="p-1 bg-transparent hover:bg-gray-100 transition-colors"
               aria-label="Toggle sidebar"
             >
-              <RiMenu2Fill className="h-5 w-5" />
+              <RiMenu2Fill className="h-5 w-5 text-[#000]" />
             </button>
             <img 
               src="https://cdn.mprompto.in/images/mprompto-logo.svg" 
@@ -48,9 +47,6 @@ export default function Layout({ children, activeTab, setActiveTab }) {
                 onError={() => setLogoError(true)}
               />
             )}
-            <div className="w-10 h-10 sm:w-12 sm:h-12 bg-[#F6F8FF] rounded-full flex items-center justify-center text-white font-bold p-1">
-              <img src="/logo.png" alt="Logo" className="w-6 h-6 sm:w-8 sm:h-8" />
-            </div>
           </div>
         </div>
       </header>

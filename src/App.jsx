@@ -25,6 +25,7 @@ import NudgeQuality from "./Tabs/ManageCatalog/NudgeQuality";
 import AppearanceTheme from "./Tabs/ManageExperience/AppearanceTheme";
 import AssistedKnowledge from "./Tabs/ManageExperience/AssistedKnowledge";
 import ManageClients from "./Tabs/Clients/ManageClients";
+import Charts from "./Tabs/Charts/Charts";
 
 function App() {
   return (
@@ -172,6 +173,16 @@ function App() {
                     <ProtectedRoute>
                       <Layout activeTab="manage-experience">
                         <AssistedKnowledge />
+                      </Layout>
+                    </ProtectedRoute>
+                  }
+                />
+                <Route
+                  path="/charts"
+                  element={
+                    <ProtectedRoute>
+                      <Layout activeTab="charts">
+                        <Charts />
                       </Layout>
                     </ProtectedRoute>
                   }
