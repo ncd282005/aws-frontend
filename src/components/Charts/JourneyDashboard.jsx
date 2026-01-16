@@ -6,6 +6,7 @@ import TimeSpentChart from './TimeSpentChart';
 import DevicesDistributionChart from './DevicesDistributionChart';
 import BrowserDistributionChart from './BrowserDistributionChart';
 import { mPromptoLogo } from '../../assets';
+import CustomSelect from '../ui/Select';
 
 const M_PROMPTO_DATA = [
   { label: 'Total Users', strict: 0, inSession: 150000, total: 150000 },
@@ -73,17 +74,71 @@ const StatCard = ({ label, value, trend }) => (
 );
 
 const InsightBadge = () => (
-  <div className="flex items-center gap-1.5 bg-[#fff9db] px-2.5 py-1 rounded-md border border-[#ffec99]">
+  <div className="flex items-center gap-1 bg-[#EDF5FF] px-2 py-1 rounded-md">
     <span className="text-sm">💡</span>
-    <span className="text-xs font-bold text-[#f08c00] tracking-wide uppercase">Insight</span>
+    <span className="text-xs font-bold text-[#6093C6] tracking-wide mr-1">Insight</span>
   </div>
 );
 
 const JourneyDashboard = () => {
   const [showInsight, setShowInsight] = useState(true);
+  const [selectedCategory, setSelectedCategory] = useState('all-category');
+  const [selectedProduct, setSelectedProduct] = useState('all-product');
+  const [selectedDateRange, setSelectedDateRange] = useState('date-range');
+
+  const categoryOptions = [
+    { value: 'all-category', label: 'All Category' }
+  ];
+
+  const productOptions = [
+    { value: 'all-product', label: 'All Product' }
+  ];
+
+  const dateRangeOptions = [
+    { value: 'date-range', label: '01/03/2025 - 31/03/2025' }
+  ];
 
   return (
-    <div className="w-full flex flex-col gap-6 py-10 px-4">
+    <div className="w-full flex flex-col gap-6 p-4">
+      {/* Filters Section */}
+        <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 px-2">
+          <span className="text-md font-semibold text-gray-700 whitespace-nowrap">Analytics by</span>
+          <div className="flex flex-col sm:flex-row gap-4 w-full sm:w-auto">
+            {/* Category Filter */}
+            <div className="flex-1 sm:flex-initial sm:min-w-[180px]">
+              <CustomSelect
+                value={selectedCategory}
+                onChange={setSelectedCategory}
+                options={categoryOptions}
+                isSearchable={false}
+                className="w-full"
+              />
+            </div>
+
+            {/* Product Filter */}
+            <div className="flex-1 sm:flex-initial sm:min-w-[180px]">
+              <CustomSelect
+                value={selectedProduct}
+                onChange={setSelectedProduct}
+                options={productOptions}
+                isSearchable={false}
+                className="w-full"
+              />
+            </div>
+
+            {/* Date Range Filter */}
+            <div className="flex-1 sm:flex-initial sm:min-w-[240px]">
+              <CustomSelect
+                value={selectedDateRange}
+                onChange={setSelectedDateRange}
+                options={dateRangeOptions}
+                isSearchable={false}
+                className="w-full"
+              />
+            </div>
+          </div>
+        </div>
+
       {/* 1. Comparison Row */}
       <div className="bg-white rounded-xl shadow-sm border border-gray-100 p-8">
         <div className="flex flex-col md:flex-row justify-between items-start mb-10 gap-4">
@@ -92,7 +147,7 @@ const JourneyDashboard = () => {
           </h1>
 
           {showInsight && (
-            <div className="relative bg-[#f0f7ff] border border-[#dbeafe] rounded-lg p-4 pr-10 max-w-md shadow-sm">
+            <div className="relative bg-[#f0f7ff] border border-[#dbeafe] rounded-lg p-4 pr-10 max-w-xl shadow-sm">
               <div className="flex items-start gap-3">
                 <span className="text-lg">💡</span>
                 <p className="text-sm text-[#1e40af] leading-relaxed">
