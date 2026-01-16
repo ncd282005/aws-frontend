@@ -1,59 +1,63 @@
-import React, { useState } from "react";
+import React, { useState, useEffect } from "react";
 import { CiSearch as Search } from "react-icons/ci";
+import { RiMenu2Fill } from "react-icons/ri";
 import Sidebar from "../Sidebar/Sidebar";
+import ClientSelector from "../ClientSelector/ClientSelector";
+import { useClient } from "../../contexts/ClientContext";
 
 export default function Layout({ children, activeTab, setActiveTab }) {
   const [searchQuery, setSearchQuery] = useState("");
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
+  const [logoError, setLogoError] = useState(false);
+  const { selectedClient } = useClient();
+
+  // Reset logo error when selectedClient changes
+  useEffect(() => {
+    setLogoError(false);
+  }, [selectedClient?.logoUrl]);
 
   const toggleSidebar = () => {
     setSidebarCollapsed(!sidebarCollapsed);
   };
 
   return (
-    <div className="flex h-screen">
-      <Sidebar
-        collapsed={sidebarCollapsed}
-        toggleSidebar={toggleSidebar}
-        activeTab={activeTab}
-        setActiveTab={setActiveTab}
-      />
-      <div className="flex-1 flex flex-col">
-        <header className="border-b border-gray-200 bg-white">
-          <div className="flex items-center justify-between px-6 py-3">
-            <div className="flex items-center space-x-4">
-              <h1 className="text-xl font-medium">
-                {activeTab === "dashboard"
-                  ? "Dashboard"
-                  : activeTab === "analytics"
-                  ? "Analytics"
-                  : activeTab === "manage-catalog"
-                  ? "Manage Catalog"
-                  : activeTab === "setup"
-                  ? "Setup"
-                  : "Admin"}
-              </h1>
-            </div>
-            <div className="flex items-center space-x-4">
-              <div className="relative">
-                <div className="absolute inset-y-0 left-0 flex items-center pl-3 pointer-events-none">
-                  <Search className="h-4 w-4 text-gray-400" />
-                </div>
-                <input
-                  type="text"
-                  className="bg-gray-50 border border-gray-300 text-gray-900 text-sm rounded-lg focus:ring-blue-500 focus:border-blue-500 block w-80 pl-10 p-2.5"
-                  placeholder="Search"
-                  value={searchQuery}
-                  onChange={(e) => setSearchQuery(e.target.value)}
-                />
-              </div>
-              <div className="w-12 h-12 bg-gray-200 rounded-full flex items-center justify-center text-white font-bold p-1">
-                <img src="/logo.png" alt="Logo" className="w-8 h-8" />
-              </div>
-            </div>
+    <div className="flex flex-col h-full w-full">
+      <header className="border-b border-gray-200 bg-white flex-shrink-0">
+        <div className="flex items-center justify-between px-4 sm:px-6 py-3">
+          <div className="flex items-center space-x-4">
+            <button
+              className="p-1 bg-transparent hover:bg-gray-100 transition-colors"
+              aria-label="Toggle sidebar"
+            >
+              <RiMenu2Fill className="h-5 w-5 text-[#000]" />
+            </button>
+            <img 
+              src="https://cdn.mprompto.in/images/mprompto-logo.svg" 
+              alt="mprompto logo" 
+              className="h-6 sm:h-8"
+            />
+            <ClientSelector />
           </div>
-        </header>
-        <main className="flex-1 overflow-auto p-6 bg-gray-50">{children}</main>
+          <div className="flex items-center space-x-2 sm:space-x-4">
+            {selectedClient?.logoUrl && !logoError && (
+              <img 
+                src={selectedClient.logoUrl} 
+                alt={`${selectedClient.displayName} logo`} 
+                className="h-10 w-10 sm:h-12 sm:w-28 object-contain"
+                onError={() => setLogoError(true)}
+              />
+            )}
+          </div>
+        </div>
+      </header>
+      <div className="flex flex-1 min-h-0 overflow-hidden">
+        <Sidebar
+          collapsed={sidebarCollapsed}
+          toggleSidebar={toggleSidebar}
+          activeTab={activeTab}
+          setActiveTab={setActiveTab}
+        />
+        <main className="flex-1 min-w-0 overflow-y-auto p-4 bg-gray-50">{children}</main>
       </div>
     </div>
   );
