@@ -8,6 +8,7 @@ import {
   MdOutlineInventory,
   MdOutlineCheckCircle,
 } from "react-icons/md";
+import { TbUserSquare } from "react-icons/tb";
 import { IoSyncSharp as SyncIcon } from "react-icons/io5";
 import { BsBox as ManageProductsIcon } from "react-icons/bs";
 import { HiOutlineFolder as ManageCategoryIcon } from "react-icons/hi2";
@@ -15,6 +16,7 @@ import { TbUserStar as UserStarIcon } from "react-icons/tb";
 import { HiOutlineSquares2X2 as AppearanceThemeIcon } from "react-icons/hi2";
 import { HiOutlineLightBulb as AssistedKnowledgeIcon } from "react-icons/hi";
 import { HiOutlineDocumentDuplicate } from "react-icons/hi2";
+import { PiUsersThreeLight } from "react-icons/pi";
 import { HiOutlineLogout } from "react-icons/hi";
 import { HiOutlineChartBar } from "react-icons/hi2";
 import { Link, useLocation, useNavigate } from "react-router-dom";
@@ -37,13 +39,13 @@ const navItems = [
   {
     id: "clients",
     name: "Clients",
-    icon: MdOutlineInventory,
+    icon: TbUserSquare,
     path: "/clients",
     children: [
       {
         id: "clients",
         name: "Manage Clients",
-        icon: LuSquareUserRound,
+        icon: PiUsersThreeLight,
         path: "/clients",
       },
     ],
