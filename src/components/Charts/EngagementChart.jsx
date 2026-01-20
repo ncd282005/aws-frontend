@@ -19,14 +19,21 @@ const ChartContent = ({ width, height, data }) => {
   const xMax = width - margin.left - margin.right;
   const yMax = height - margin.top - margin.bottom;
 
+  const safeData = Array.isArray(data) ? data : [];
+  const maxTotal = safeData.reduce((max, d) => {
+    const total = keys.reduce((sum, k) => sum + Number(d?.[k] || 0), 0);
+    return Math.max(max, total);
+  }, 0);
+  const yDomainMax = maxTotal > 0 ? Math.ceil(maxTotal * 1.1) : 1;
+
   const xScale = scaleBand({
-    domain: data.map(getMonth),
+    domain: safeData.map(getMonth),
     range: [0, xMax],
     padding: 0.45,
   });
 
   const yScale = scaleLinear({
-    domain: [0, 160],
+    domain: [0, yDomainMax],
     range: [yMax, 0],
     nice: true,
   });
@@ -39,11 +46,11 @@ const ChartContent = ({ width, height, data }) => {
           width={xMax}
           stroke="#f1f5f9"
           strokeOpacity={1}
-          numTicks={4}
+          numTicks={5}
         />
         
         <BarStack
-          data={data}
+          data={safeData}
           keys={keys}
           x={getMonth}
           xScale={xScale}
@@ -69,7 +76,7 @@ const ChartContent = ({ width, height, data }) => {
 
         <AxisLeft
           scale={yScale}
-          numTicks={4}
+          numTicks={5}
           stroke="transparent"
           tickStroke="transparent"
           tickLabelProps={() => ({

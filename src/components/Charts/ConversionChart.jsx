@@ -19,8 +19,15 @@ const ChartContent = ({ width, height, data }) => {
   const xMax = width - margin.left - margin.right;
   const yMax = height - margin.top - margin.bottom;
 
+  const safeData = Array.isArray(data) ? data : [];
+  const maxVal = safeData.reduce((max, d) => {
+    const localMax = keys.reduce((m, k) => Math.max(m, Number(d?.[k] || 0)), 0);
+    return Math.max(max, localMax);
+  }, 0);
+  const yDomainMax = maxVal > 0 ? Math.ceil(maxVal * 1.1) : 1;
+
   const xScale0 = scaleBand({
-    domain: data.map(getMonth),
+    domain: safeData.map(getMonth),
     range: [0, xMax],
     padding: 0.35,
   });
@@ -32,7 +39,7 @@ const ChartContent = ({ width, height, data }) => {
   });
 
   const yScale = scaleLinear({
-    domain: [0, 160],
+    domain: [0, yDomainMax],
     range: [yMax, 0],
     nice: true,
   });
@@ -49,7 +56,7 @@ const ChartContent = ({ width, height, data }) => {
         />
         
         <BarGroup
-          data={data}
+          data={safeData}
           keys={keys}
           height={yMax}
           x0={getMonth}
@@ -79,7 +86,7 @@ const ChartContent = ({ width, height, data }) => {
 
         <AxisLeft
           scale={yScale}
-          numTicks={4}
+          numTicks={5}
           stroke="transparent"
           tickStroke="transparent"
           tickLabelProps={() => ({

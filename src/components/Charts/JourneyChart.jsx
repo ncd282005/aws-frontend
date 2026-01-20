@@ -13,19 +13,37 @@ const colorScale = scaleOrdinal({
 
 const getLabel = (d) => d.label;
 
+const formatCompact = (val) => {
+  const n = Number(val);
+  if (!Number.isFinite(n)) return "0";
+  if (n < 1000) return `${Math.round(n)}`;
+  if (n < 1000000) return `${Math.round(n / 1000)}k`;
+  return `${(n / 1000000).toFixed(1)}M`;
+};
+
 const ChartContent = ({ width, height, data, showLegend, side, isHovered, onMouseEnter, onMouseLeave }) => {
   const margin = { top: 20, right: 30, bottom: 50, left: 120 };
   const xMax = width - margin.left - margin.right;
   const yMax = height - margin.top - margin.bottom;
 
+  const safeData = Array.isArray(data) ? data : [];
+  const maxVal = safeData.reduce((max, d) => {
+    const total = Number(d?.strict || 0) + Number(d?.inSession || 0);
+    return Math.max(max, total);
+  }, 0);
+  const xDomainMax = maxVal > 0 ? Math.ceil(maxVal * 1.15) : 1;
+
+  const strictTotal = safeData.reduce((sum, d) => sum + Number(d?.strict || 0), 0);
+  const inSessionTotal = safeData.reduce((sum, d) => sum + Number(d?.inSession || 0), 0);
+
   const xScale = scaleLinear({
-    domain: [0, 160000],
+    domain: [0, xDomainMax],
     range: [0, xMax],
     nice: true,
   });
 
   const yScale = scaleBand({
-    domain: data.map(getLabel),
+    domain: safeData.map(getLabel),
     range: [0, yMax],
     padding: 0.35,
   });
@@ -48,7 +66,7 @@ const ChartContent = ({ width, height, data, showLegend, side, isHovered, onMous
           />
           
           <BarStackHorizontal
-            data={data}
+            data={safeData}
             keys={['strict', 'inSession']}
             height={yMax}
             y={getLabel}
@@ -91,11 +109,7 @@ const ChartContent = ({ width, height, data, showLegend, side, isHovered, onMous
             stroke="transparent"
             tickStroke="transparent"
             numTicks={8}
-            tickFormat={(v) => {
-              const val = Number(v);
-              if (val === 0) return '0';
-              return `${val / 1000}k`;
-            }}
+            tickFormat={(v) => formatCompact(v)}
             tickLabelProps={() => ({
               fill: '#9ca3af',
               fontSize: 12,
@@ -113,14 +127,14 @@ const ChartContent = ({ width, height, data, showLegend, side, isHovered, onMous
               <div className="w-3 h-3 rounded-sm bg-[#004ea1]" />
               <span className="text-xs font-medium text-gray-700">Strict</span>
             </div>
-            <span className="text-xs font-bold text-gray-900">13k</span>
+            <span className="text-xs font-bold text-gray-900">{formatCompact(strictTotal)}</span>
           </div>
           <div className="flex items-center justify-between gap-4">
             <div className="flex items-center gap-2">
               <div className="w-3 h-3 rounded-sm bg-[#c8d9eb]" />
               <span className="text-xs font-medium text-gray-700">In-Session</span>
             </div>
-            <span className="text-xs font-bold text-gray-900">50k</span>
+            <span className="text-xs font-bold text-gray-900">{formatCompact(inSessionTotal)}</span>
           </div>
         </div>
       )}

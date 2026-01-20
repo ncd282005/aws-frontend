@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import JourneyChart from './JourneyChart';
 import EngagementChart from './EngagementChart';
 import ConversionChart from './ConversionChart';
@@ -7,6 +7,7 @@ import DevicesDistributionChart from './DevicesDistributionChart';
 import BrowserDistributionChart from './BrowserDistributionChart';
 import { mPromptoLogo } from '../../assets';
 import CustomSelect from '../ui/Select';
+import { getJourneyDashboardData } from '../../services/api/journeyDashboardService';
 
 const M_PROMPTO_DATA = [
   { label: 'Total Users', strict: 0, inSession: 150000, total: 150000 },
@@ -84,7 +85,10 @@ const JourneyDashboard = () => {
   const [showInsight, setShowInsight] = useState(true);
   const [selectedCategory, setSelectedCategory] = useState('all-category');
   const [selectedProduct, setSelectedProduct] = useState('all-product');
-  const [selectedDateRange, setSelectedDateRange] = useState('date-range');
+  const [selectedDateRange, setSelectedDateRange] = useState('7d');
+  const [dashboardData, setDashboardData] = useState(null);
+  const [isLoading, setIsLoading] = useState(false);
+  const [loadError, setLoadError] = useState(null);
 
   const categoryOptions = [
     { value: 'all-category', label: 'All Category' }
@@ -95,8 +99,50 @@ const JourneyDashboard = () => {
   ];
 
   const dateRangeOptions = [
-    { value: 'date-range', label: '01/03/2025 - 31/03/2025' }
+    { value: '24h', label: 'Last 24h' },
+    { value: '7d', label: 'Last 7d' },
+    { value: '14d', label: 'Last 14d' },
+    { value: '30d', label: 'Last 30d' }
   ];
+
+  useEffect(() => {
+    let isMounted = true;
+    (async () => {
+      try {
+        setIsLoading(true);
+        setLoadError(null);
+        const resp = await getJourneyDashboardData({ window: selectedDateRange });
+        if (!isMounted) return;
+        if (resp?.status) {
+          setDashboardData(resp.data);
+        } else {
+          setLoadError(resp?.message || 'Failed to load dashboard data');
+        }
+      } catch (err) {
+        if (!isMounted) return;
+        setLoadError(err?.message || 'Failed to load dashboard data');
+      } finally {
+        if (isMounted) setIsLoading(false);
+      }
+    })();
+    return () => {
+      isMounted = false;
+    };
+  }, [selectedDateRange]);
+
+  const mPromptoJourneyData = dashboardData?.journey?.mprompto;
+  const clientJourneyData = dashboardData?.journey?.client;
+  const engagementTrendData = dashboardData?.engagementTrend;
+  const conversionTrendData = dashboardData?.conversionTrend;
+  const timeSpentTrendData = dashboardData?.timeSpentTrend;
+  const deviceDistributionData = dashboardData?.deviceDistribution;
+  const browserDistributionData = dashboardData?.browserDistribution;
+
+  const insightText = useMemo(() => {
+    const lift = dashboardData?.overview?.mprompto?.liftMultiplierAtc;
+    if (!lift) return null;
+    return `mPrompto converts more engaged users to purchase ~${Number(lift).toFixed(2)}× higher Add-to-Cart vs Client.`;
+  }, [dashboardData]);
 
   return (
     <div className="w-full flex flex-col gap-6 p-4">
@@ -139,6 +185,18 @@ const JourneyDashboard = () => {
           </div>
         </div>
 
+      {loadError && (
+        <div className="bg-amber-50 border border-amber-200 text-amber-800 rounded-lg px-4 py-3 text-sm">
+          {loadError}
+        </div>
+      )}
+
+      {isLoading && (
+        <div className="bg-white border border-gray-100 rounded-lg px-4 py-3 text-sm text-gray-600">
+          Loading dashboard data...
+        </div>
+      )}
+
       {/* 1. Comparison Row */}
       <div className="bg-white rounded-xl shadow-sm border border-gray-100 p-8">
         <div className="flex flex-col md:flex-row justify-between items-start mb-10 gap-4">
@@ -151,8 +209,13 @@ const JourneyDashboard = () => {
               <div className="flex items-start gap-3">
                 <span className="text-lg">💡</span>
                 <p className="text-sm text-[#1e40af] leading-relaxed">
-                  <span className="font-semibold">Insight :</span> mPrompto converts more engaged users to purchase 
-                  <span className="font-bold"> ~2× higher</span> Add-to-Cart and Purchase volume vs Alpha Paw.
+                  <span className="font-semibold">Insight :</span>{" "}
+                  {insightText || (
+                    <>
+                      mPrompto converts more engaged users to purchase
+                      <span className="font-bold"> ~2× higher</span> Add-to-Cart and Purchase volume vs Alpha Paw.
+                    </>
+                  )}
                 </p>
               </div>
               <button onClick={() => setShowInsight(false)} className="absolute top-2 right-2 text-gray-400 hover:text-gray-600 transition-colors">
@@ -167,12 +230,12 @@ const JourneyDashboard = () => {
         <div className="flex flex-col md:flex-row items-stretch relative min-h-[400px]">
           <div className="flex-1">
              <div className="flex justify-center mb-8"><div className="flex items-center gap-1"><img src={mPromptoLogo} alt="mPrompto Logo" /></div></div>
-             <JourneyChart data={M_PROMPTO_DATA} showLegend={true} side="left" />
+             <JourneyChart data={mPromptoJourneyData} showLegend={true} side="left" />
           </div>
           <div className="hidden md:block w-px border-l border-dashed border-gray-200 mx-6 self-stretch" />
           <div className="flex-1 mt-12 md:mt-0">
              <div className="flex justify-center mb-8"><div className="flex items-center gap-1"><span className="text-2xl font-extrabold text-[#111827]">alpha paw</span><span className="text-sm">🐾</span></div></div>
-             <JourneyChart data={ALPHA_PAW_DATA} showLegend={false} side="right" />
+             <JourneyChart data={clientJourneyData} showLegend={false} side="right" />
           </div>
         </div>
       </div>
@@ -182,7 +245,7 @@ const JourneyDashboard = () => {
         <div className="bg-white rounded-xl shadow-sm border border-gray-100 p-8 flex flex-col">
           <div className="flex justify-between items-center mb-8"><h2 className="text-2xl font-bold text-gray-800">User Engagement</h2><InsightBadge /></div>
           <div className="grid grid-cols-3 gap-4 mb-10"><StatCard label="Not Exposed" value="932" trend="56%↑" /><StatCard label="Exposed" value="395" trend="34%↑" /><StatCard label="Engaged" value="200" trend="34%↑" /></div>
-          <div className="flex-grow min-h-[300px]"><EngagementChart data={ENGAGEMENT_DATA} /></div>
+          <div className="flex-grow min-h-[300px]"><EngagementChart data={engagementTrendData} /></div>
         </div>
         <div className="bg-white rounded-xl shadow-sm border border-gray-100 p-8 flex flex-col">
           <div className="flex justify-between items-center mb-8"><h2 className="text-2xl font-bold text-gray-800">Purchase Intent & Conversion Impact</h2><InsightBadge /></div>
@@ -190,7 +253,7 @@ const JourneyDashboard = () => {
             <StatCard label="Add to Cart (Count)" value="932" trend="56%↑" /><StatCard label="Purchase (Count)" value="395" trend="34%↑" /><StatCard label="Conversion (In %)" value="25%" trend="↑" />
             <StatCard label="Add to Cart (Value)" value="$12,00,000" trend="56%↑" /><StatCard label="Purchase (Value)" value="$10,00,000" trend="34%↑" /><StatCard label="Conversion (In %)" value="85%" trend="↑" />
           </div>
-          <div className="flex-grow min-h-[300px]"><ConversionChart data={CONVERSION_DATA} /></div>
+          <div className="flex-grow min-h-[300px]"><ConversionChart data={conversionTrendData} /></div>
         </div>
       </div>
 
@@ -199,17 +262,17 @@ const JourneyDashboard = () => {
         <div className="bg-white rounded-xl shadow-sm border border-gray-100 p-6 flex flex-col">
           <div className="flex justify-between items-center mb-6"><h2 className="text-xl font-bold text-gray-800">Time Spent</h2><InsightBadge /></div>
           <div className="grid grid-cols-3 gap-2 mb-8"><StatCard label="Not Exposed" value="932" trend="56%↑" /><StatCard label="Exposed" value="395" trend="34%↑" /><StatCard label="Engaged" value="200" trend="34%↑" /></div>
-          <div className="flex-grow h-[300px]"><TimeSpentChart data={TIME_SPENT_DATA} /></div>
+          <div className="flex-grow h-[300px]"><TimeSpentChart data={timeSpentTrendData} /></div>
         </div>
 
         <div className="bg-white rounded-xl shadow-sm border border-gray-100 p-6 flex flex-col">
           <div className="flex justify-between items-center mb-6"><h2 className="text-xl font-bold text-gray-800">Devices Distribution</h2><InsightBadge /></div>
-          <div className="flex-grow h-[300px] relative"><DevicesDistributionChart data={DEVICE_DATA} /></div>
+          <div className="flex-grow h-[300px] relative"><DevicesDistributionChart data={deviceDistributionData} /></div>
         </div>
 
         <div className="bg-white rounded-xl shadow-sm border border-gray-100 p-6 flex flex-col">
           <div className="flex justify-between items-center mb-6"><h2 className="text-xl font-bold text-gray-800">Browser Distribution</h2><InsightBadge /></div>
-          <div className="flex-grow h-[300px] relative"><BrowserDistributionChart data={BROWSER_DATA} /></div>
+          <div className="flex-grow h-[300px] relative"><BrowserDistributionChart data={browserDistributionData} /></div>
         </div>
       </div>
     </div>

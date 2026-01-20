@@ -3,10 +3,19 @@ import { Group } from '@visx/group';
 import { scaleLinear } from '@visx/scale';
 import { ParentSize } from '@visx/responsive';
 
+const formatNumber = (n) => {
+  const v = Number(n);
+  if (!Number.isFinite(v)) return "0";
+  return v.toLocaleString();
+};
+
 const ChartContent = ({ width, height, data, isHovered, onMouseEnter, onMouseLeave }) => {
   const radius = Math.min(width, height) / 2 - 40;
   const centerX = width / 2;
   const centerY = height / 2;
+
+  const safeData = Array.isArray(data) ? data : [];
+  const tooltipData = safeData.length > 0 ? safeData[0] : null;
 
   const yScale = scaleLinear({
     range: [0, radius],
@@ -14,9 +23,9 @@ const ChartContent = ({ width, height, data, isHovered, onMouseEnter, onMouseLea
   });
 
   const getPoints = (segment) => {
-    return data.map((d, i) => {
+    return safeData.map((d, i) => {
       const val = d[segment];
-      const angle = (i * 2 * Math.PI) / data.length - Math.PI / 2;
+      const angle = (i * 2 * Math.PI) / safeData.length - Math.PI / 2;
       const x = yScale(val) * Math.cos(angle);
       const y = yScale(val) * Math.sin(angle);
       return { x, y };
@@ -37,8 +46,8 @@ const ChartContent = ({ width, height, data, isHovered, onMouseEnter, onMouseLea
           {[20, 40, 60, 80, 100].map((v, i) => (
             <polygon
               key={`grid-${i}`}
-              points={polyPoints(data.map((_, idx) => {
-                const angle = (idx * 2 * Math.PI) / data.length - Math.PI / 2;
+              points={polyPoints(safeData.map((_, idx) => {
+                const angle = (idx * 2 * Math.PI) / safeData.length - Math.PI / 2;
                 return { x: yScale(v) * Math.cos(angle), y: yScale(v) * Math.sin(angle) };
               }))}
               fill="none"
@@ -48,8 +57,8 @@ const ChartContent = ({ width, height, data, isHovered, onMouseEnter, onMouseLea
           ))}
 
           {/* Axes */}
-          {data.map((d, i) => {
-            const angle = (i * 2 * Math.PI) / data.length - Math.PI / 2;
+          {safeData.map((d, i) => {
+            const angle = (i * 2 * Math.PI) / safeData.length - Math.PI / 2;
             const x = radius * Math.cos(angle);
             const y = radius * Math.sin(angle);
             const lx = (radius + 20) * Math.cos(angle);
@@ -72,13 +81,13 @@ const ChartContent = ({ width, height, data, isHovered, onMouseEnter, onMouseLea
       </svg>
 
       {/* Legend Tooltip */}
-      {isHovered && (
+      {isHovered && tooltipData && (
         <div className="absolute top-2 right-2 bg-white shadow-lg rounded-lg p-3 border border-gray-100 min-w-[120px] z-10">
-        <div className="text-xs font-bold mb-2 text-[#000]">Safari</div>
+        <div className="text-xs font-bold mb-2 text-[#000]">{tooltipData.browser}</div>
         <div className="flex flex-col gap-1.5">
-          <div className="flex items-center justify-between"><div className="flex items-center gap-2"><div className="w-2.5 h-2.5 rounded-sm bg-[#cbd5e1]" /><span className="text-[10px] text-gray-600">Exposed</span></div><span className="text-[10px] font-bold text-[#000]">50</span></div>
-          <div className="flex items-center justify-between"><div className="flex items-center gap-2"><div className="w-2.5 h-2.5 rounded-sm bg-[#004ea1]" /><span className="text-[10px] text-gray-600">Engaged</span></div><span className="text-[10px] font-bold text-[#000]">30</span></div>
-          <div className="flex items-center justify-between"><div className="flex items-center gap-2"><div className="w-2.5 h-2.5 rounded-sm bg-[#ef4444]" /><span className="text-[10px] text-gray-600">Not Exposed</span></div><span className="text-[10px] font-bold text-[#000]">20</span></div>
+          <div className="flex items-center justify-between"><div className="flex items-center gap-2"><div className="w-2.5 h-2.5 rounded-sm bg-[#cbd5e1]" /><span className="text-[10px] text-gray-600">Exposed</span></div><span className="text-[10px] font-bold text-[#000]">{formatNumber(tooltipData.exposedCount ?? tooltipData.exposed)}</span></div>
+          <div className="flex items-center justify-between"><div className="flex items-center gap-2"><div className="w-2.5 h-2.5 rounded-sm bg-[#004ea1]" /><span className="text-[10px] text-gray-600">Engaged</span></div><span className="text-[10px] font-bold text-[#000]">{formatNumber(tooltipData.engagedCount ?? tooltipData.engaged)}</span></div>
+          <div className="flex items-center justify-between"><div className="flex items-center gap-2"><div className="w-2.5 h-2.5 rounded-sm bg-[#ef4444]" /><span className="text-[10px] text-gray-600">Not Exposed</span></div><span className="text-[10px] font-bold text-[#000]">{formatNumber(tooltipData.notExposedCount ?? tooltipData.notExposed)}</span></div>
         </div>
       </div>
       )}

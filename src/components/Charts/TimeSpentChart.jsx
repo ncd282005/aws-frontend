@@ -12,14 +12,25 @@ const ChartContent = ({ width, height, data }) => {
   const xMax = width - margin.left - margin.right;
   const yMax = height - margin.top - margin.bottom;
 
+  const safeData = Array.isArray(data) ? data : [];
+  const maxVal = safeData.reduce((max, d) => {
+    const localMax = Math.max(
+      Number(d?.notExposed || 0),
+      Number(d?.exposed || 0),
+      Number(d?.engaged || 0)
+    );
+    return Math.max(max, localMax);
+  }, 0);
+  const yDomainMax = maxVal > 0 ? Math.ceil(maxVal * 1.1) : 1;
+
   const xScale = scaleBand({
-    domain: data.map(d => d.month),
+    domain: safeData.map((d) => d.month),
     range: [0, xMax],
     padding: 1,
   });
 
   const yScale = scaleLinear({
-    domain: [0, 160],
+    domain: [0, yDomainMax],
     range: [yMax, 0],
     nice: true,
   });
@@ -31,7 +42,7 @@ const ChartContent = ({ width, height, data }) => {
         
         {/* Not Exposed Line - Red */}
         <LinePath
-          data={data}
+          data={safeData}
           x={d => xScale(d.month) || 0}
           y={d => yScale(d.notExposed)}
           stroke="#ef4444"
@@ -39,13 +50,13 @@ const ChartContent = ({ width, height, data }) => {
           curve={curveMonotoneX}
         />
         {/* Points for Red Line */}
-        {data.map((d, i) => (
+        {safeData.map((d, i) => (
           <circle key={`notexposed-p-${i}`} cx={xScale(d.month)} cy={yScale(d.notExposed)} r={i === 1 ? 5 : 0} fill="#ef4444" />
         ))}
 
         {/* Exposed Line - Light Blue */}
         <LinePath
-          data={data}
+          data={safeData}
           x={d => xScale(d.month) || 0}
           y={d => yScale(d.exposed)}
           stroke="#cbd5e1"
@@ -53,13 +64,13 @@ const ChartContent = ({ width, height, data }) => {
           curve={curveMonotoneX}
         />
         {/* Points for Light Blue */}
-        {data.map((d, i) => (
+        {safeData.map((d, i) => (
           <circle key={`exposed-p-${i}`} cx={xScale(d.month)} cy={yScale(d.exposed)} r={i === 1 ? 5 : 0} fill="#cbd5e1" />
         ))}
 
         {/* Engaged Line - Dark Blue */}
         <LinePath
-          data={data}
+          data={safeData}
           x={d => xScale(d.month) || 0}
           y={d => yScale(d.engaged)}
           stroke="#004ea1"
@@ -67,7 +78,7 @@ const ChartContent = ({ width, height, data }) => {
           curve={curveMonotoneX}
         />
         {/* Points for Dark Blue */}
-        {data.map((d, i) => (
+        {safeData.map((d, i) => (
           <circle key={`engaged-p-${i}`} cx={xScale(d.month)} cy={yScale(d.engaged)} r={i === 1 ? 5 : 0} fill="#004ea1" />
         ))}
 
