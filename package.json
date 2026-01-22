@@ -24,6 +24,8 @@
     "@visx/scale": "^3.12.0",
     "@visx/shape": "^3.12.0",
     "axios": "^1.13.2",
+    "echarts": "^6.0.0",
+    "echarts-for-react": "^3.0.6",
     "papaparse": "^5.5.3",
     "react": "^16.8.2",
     "react-dom": "^16.8.2",
@@ -32,6 +34,7 @@
     "react-select": "^5.8.0",
     "react-table": "^7.8.0",
     "react-vis": "^1.12.1",
+    "react-wordcloud": "^1.2.7",
     "recharts": "^2.15.3",
     "sweetalert2": "^11.26.17",
     "wordcloud": "^1.2.3"

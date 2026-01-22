@@ -1,10 +1,10 @@
 import React, { useState, useMemo, useEffect } from "react";
 import { createPortal } from "react-dom";
 import { IoMdMore as MoreVertical } from "react-icons/io";
-import DataGrid from "../../components/ui/DataGrid";
-import { getAllClients, createClient } from "../../services/api/clientService";
-import { useSnackbar } from "../../contexts/SnackbarContext";
-import { useClient } from "../../contexts/ClientContext";
+import DataGrid from "../../../components/ui/DataGrid";
+import { getAllClients, createClient } from "../../../services/api/clientService";
+import { useSnackbar } from "../../../contexts/SnackbarContext";
+import { useClient } from "../../../contexts/ClientContext";
 
 const ManageClients = () => {
   const { showSuccess, showError } = useSnackbar();

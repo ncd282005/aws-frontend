@@ -1,13 +1,13 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import JourneyChart from './JourneyChart';
-import EngagementChart from './EngagementChart';
-import ConversionChart from './ConversionChart';
-import TimeSpentChart from './TimeSpentChart';
-import DevicesDistributionChart from './DevicesDistributionChart';
-import BrowserDistributionChart from './BrowserDistributionChart';
-import { mPromptoLogo } from '../../assets';
-import CustomSelect from '../ui/Select';
-import { getJourneyDashboardData } from '../../services/api/journeyDashboardService';
+import UserJourneyPerformance from './components/UserJourneyPerformance';
+import UserEngagement from './components/UserEngagement';
+import PurchaseIntent from './components/PurchaseIntent';
+import TimeSpent from './components/TimeSpent';
+import DevicesDistribution from './components/DevicesDistribution';
+import BrowserDistribution from './components/BrowserDistribution';
+import { mPromptoLogo } from '../../../../assets';
+import CustomSelect from '../../../../components/ui/Select';
+import { getJourneyDashboardData } from '../../../../services/api/journeyDashboardService';
 
 const M_PROMPTO_DATA = [
   { label: 'Total Users', strict: 0, inSession: 150000, total: 150000 },
@@ -81,7 +81,7 @@ const InsightBadge = () => (
   </div>
 );
 
-const JourneyDashboard = () => {
+const Overview = () => {
   const [showInsight, setShowInsight] = useState(true);
   const [selectedCategory, setSelectedCategory] = useState('all-category');
   const [selectedProduct, setSelectedProduct] = useState('all-product');
@@ -145,7 +145,7 @@ const JourneyDashboard = () => {
   }, [dashboardData]);
 
   return (
-    <div className="w-full flex flex-col gap-6 p-4">
+    <div className="w-full flex flex-col gap-3 p-4 pt-0">
       {/* Filters Section */}
         <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 px-2">
           <span className="text-md font-semibold text-gray-700 whitespace-nowrap">Analytics by</span>
@@ -230,12 +230,12 @@ const JourneyDashboard = () => {
         <div className="flex flex-col md:flex-row items-stretch relative min-h-[400px]">
           <div className="flex-1">
              <div className="flex justify-center mb-8"><div className="flex items-center gap-1"><img src={mPromptoLogo} alt="mPrompto Logo" /></div></div>
-             <JourneyChart data={mPromptoJourneyData} showLegend={true} side="left" />
+             <UserJourneyPerformance data={mPromptoJourneyData} showLegend={true} side="left" />
           </div>
           <div className="hidden md:block w-px border-l border-dashed border-gray-200 mx-6 self-stretch" />
           <div className="flex-1 mt-12 md:mt-0">
              <div className="flex justify-center mb-8"><div className="flex items-center gap-1"><span className="text-2xl font-extrabold text-[#111827]">alpha paw</span><span className="text-sm">🐾</span></div></div>
-             <JourneyChart data={clientJourneyData} showLegend={false} side="right" />
+             <UserJourneyPerformance data={clientJourneyData} showLegend={false} side="right" />
           </div>
         </div>
       </div>
@@ -245,7 +245,7 @@ const JourneyDashboard = () => {
         <div className="bg-white rounded-xl shadow-sm border border-gray-100 p-8 flex flex-col">
           <div className="flex justify-between items-center mb-8"><h2 className="text-2xl font-bold text-gray-800">User Engagement</h2><InsightBadge /></div>
           <div className="grid grid-cols-3 gap-4 mb-10"><StatCard label="Not Exposed" value="932" trend="56%↑" /><StatCard label="Exposed" value="395" trend="34%↑" /><StatCard label="Engaged" value="200" trend="34%↑" /></div>
-          <div className="flex-grow min-h-[300px]"><EngagementChart data={engagementTrendData} /></div>
+          <div className="flex-grow min-h-[300px]"><UserEngagement data={engagementTrendData} /></div>
         </div>
         <div className="bg-white rounded-xl shadow-sm border border-gray-100 p-8 flex flex-col">
           <div className="flex justify-between items-center mb-8"><h2 className="text-2xl font-bold text-gray-800">Purchase Intent & Conversion Impact</h2><InsightBadge /></div>
@@ -253,7 +253,7 @@ const JourneyDashboard = () => {
             <StatCard label="Add to Cart (Count)" value="932" trend="56%↑" /><StatCard label="Purchase (Count)" value="395" trend="34%↑" /><StatCard label="Conversion (In %)" value="25%" trend="↑" />
             <StatCard label="Add to Cart (Value)" value="$12,00,000" trend="56%↑" /><StatCard label="Purchase (Value)" value="$10,00,000" trend="34%↑" /><StatCard label="Conversion (In %)" value="85%" trend="↑" />
           </div>
-          <div className="flex-grow min-h-[300px]"><ConversionChart data={conversionTrendData} /></div>
+          <div className="flex-grow min-h-[300px]"><PurchaseIntent data={conversionTrendData} /></div>
         </div>
       </div>
 
@@ -262,21 +262,21 @@ const JourneyDashboard = () => {
         <div className="bg-white rounded-xl shadow-sm border border-gray-100 p-6 flex flex-col">
           <div className="flex justify-between items-center mb-6"><h2 className="text-xl font-bold text-gray-800">Time Spent</h2><InsightBadge /></div>
           <div className="grid grid-cols-3 gap-2 mb-8"><StatCard label="Not Exposed" value="932" trend="56%↑" /><StatCard label="Exposed" value="395" trend="34%↑" /><StatCard label="Engaged" value="200" trend="34%↑" /></div>
-          <div className="flex-grow h-[300px]"><TimeSpentChart data={timeSpentTrendData} /></div>
+          <div className="flex-grow h-[300px]"><TimeSpent data={timeSpentTrendData} /></div>
         </div>
 
         <div className="bg-white rounded-xl shadow-sm border border-gray-100 p-6 flex flex-col">
           <div className="flex justify-between items-center mb-6"><h2 className="text-xl font-bold text-gray-800">Devices Distribution</h2><InsightBadge /></div>
-          <div className="flex-grow h-[300px] relative"><DevicesDistributionChart data={deviceDistributionData} /></div>
+          <div className="flex-grow h-[300px] relative"><DevicesDistribution data={deviceDistributionData} /></div>
         </div>
 
         <div className="bg-white rounded-xl shadow-sm border border-gray-100 p-6 flex flex-col">
           <div className="flex justify-between items-center mb-6"><h2 className="text-xl font-bold text-gray-800">Browser Distribution</h2><InsightBadge /></div>
-          <div className="flex-grow h-[300px] relative"><BrowserDistributionChart data={browserDistributionData} /></div>
+          <div className="flex-grow h-[300px] relative"><BrowserDistribution data={browserDistributionData} /></div>
         </div>
       </div>
     </div>
   );
 };
 
-export default JourneyDashboard;
+export default Overview;

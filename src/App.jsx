@@ -24,8 +24,8 @@ import ManageProducts from "./Tabs/ManageCatalog/ManageProducts";
 import NudgeQuality from "./Tabs/ManageCatalog/NudgeQuality";
 import AppearanceTheme from "./Tabs/ManageExperience/AppearanceTheme";
 import AssistedKnowledge from "./Tabs/ManageExperience/AssistedKnowledge";
-import ManageClients from "./Tabs/Clients/ManageClients";
-import Charts from "./Tabs/Charts/Charts";
+import Clients from "./pages/Clients";
+import AnalyticsPage from "./pages/Analytics";
 
 function App() {
   return (
@@ -112,7 +112,7 @@ function App() {
                   element={
                     <ProtectedRoute>
                       <Layout activeTab="clients">
-                        <ManageClients />
+                        <Clients />
                       </Layout>
                     </ProtectedRoute>
                   }
@@ -181,8 +181,46 @@ function App() {
                   path="/charts"
                   element={
                     <ProtectedRoute>
+                      <Navigate to="/charts/overview" replace />
+                    </ProtectedRoute>
+                  }
+                />
+                <Route
+                  path="/charts/overview"
+                  element={
+                    <ProtectedRoute>
                       <Layout activeTab="charts">
-                        <Charts />
+                        <AnalyticsPage />
+                      </Layout>
+                    </ProtectedRoute>
+                  }
+                />
+                <Route
+                  path="/charts/intent"
+                  element={
+                    <ProtectedRoute>
+                      <Layout activeTab="charts">
+                        <AnalyticsPage />
+                      </Layout>
+                    </ProtectedRoute>
+                  }
+                />
+                <Route
+                  path="/charts/journey"
+                  element={
+                    <ProtectedRoute>
+                      <Layout activeTab="charts">
+                        <AnalyticsPage />
+                      </Layout>
+                    </ProtectedRoute>
+                  }
+                />
+                <Route
+                  path="/charts/impact"
+                  element={
+                    <ProtectedRoute>
+                      <Layout activeTab="charts">
+                        <AnalyticsPage />
                       </Layout>
                     </ProtectedRoute>
                   }

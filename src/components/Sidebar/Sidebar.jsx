@@ -1,12 +1,7 @@
 import React, { useState } from "react";
-import { CiSettings } from "react-icons/ci";
 import { FiTool } from "react-icons/fi";
-import { HiOutlineServer } from "react-icons/hi2";
-import { LuSquareUserRound } from "react-icons/lu";
 import {
-  MdOutlineSync,
   MdOutlineInventory,
-  MdOutlineCheckCircle,
 } from "react-icons/md";
 import { TbUserSquare } from "react-icons/tb";
 import { IoSyncSharp as SyncIcon } from "react-icons/io5";
@@ -14,11 +9,12 @@ import { BsBox as ManageProductsIcon } from "react-icons/bs";
 import { HiOutlineFolder as ManageCategoryIcon } from "react-icons/hi2";
 import { TbUserStar as UserStarIcon } from "react-icons/tb";
 import { HiOutlineSquares2X2 as AppearanceThemeIcon } from "react-icons/hi2";
-import { HiOutlineLightBulb as AssistedKnowledgeIcon } from "react-icons/hi";
-import { HiOutlineDocumentDuplicate } from "react-icons/hi2";
 import { PiUsersThreeLight } from "react-icons/pi";
 import { HiOutlineLogout } from "react-icons/hi";
-import { HiOutlineChartBar } from "react-icons/hi2";
+import { TbPresentationAnalytics } from "react-icons/tb";
+import { PiTarget } from "react-icons/pi";
+import { HiOutlineMap } from "react-icons/hi2";
+import { GiImpactPoint } from "react-icons/gi";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import { useAuth } from "../../contexts/AuthContext";
 
@@ -35,6 +31,32 @@ const navItems = [
     name: "Analytics",
     icon: FiTool,
     path: "/charts",
+    children: [
+      {
+        id: "overview",
+        name: "Overview",
+        icon: TbPresentationAnalytics,
+        path: "/charts/overview",
+      },
+      {
+        id: "intent",
+        name: "Intent",
+        icon: PiTarget,
+        path: "/charts/intent",
+      },
+      {
+        id: "journey",
+        name: "Journey",
+        icon: HiOutlineMap,
+        path: "/charts/journey",
+      },
+      {
+        id: "impact",
+        name: "Impact",
+        icon: GiImpactPoint,
+        path: "/charts/impact",
+      },
+    ],
   },
   {
     id: "clients",
@@ -146,6 +168,20 @@ export default function Sidebar({ collapsed, toggleSidebar }) {
     }));
   };
 
+  // Helper function to render icon (handles both React components and image URLs)
+  const renderIcon = (Icon, className) => {
+    // Check if it's a string (image URL) or a React component
+    if (typeof Icon === 'string') {
+      return <img src={Icon} alt="" className={className} />;
+    }
+    // Handle case where image import might be an object with default property
+    if (Icon && typeof Icon === 'object' && Icon.default) {
+      return <img src={Icon.default} alt="" className={className} />;
+    }
+    // It's a React component
+    return <Icon className={className} />;
+  };
+
   return (
     <div
       className={`w-[300px] max-w-[300px] bg-white border-r border-gray-200 flex flex-col transition-all duration-300 ease-in-out`}
@@ -173,9 +209,7 @@ export default function Sidebar({ collapsed, toggleSidebar }) {
                     title={!isExpanded ? item.name : ""}
                   >
                     <div className="flex items-center">
-                      <item.icon
-                        className={`h-5 w-5 ${isExpanded ? "mr-3" : "mx-auto"}`}
-                      />
+                      {renderIcon(item.icon, `h-5 w-5 ${isExpanded ? "mr-3" : "mx-auto"}`)}
                       {isExpanded && (
                         <span className="transition-opacity duration-300">
                           {item.name}
@@ -220,7 +254,7 @@ export default function Sidebar({ collapsed, toggleSidebar }) {
                                 : "text-[#9197B3] hover:bg-gray-100 transition-colors duration-300"
                             }`}
                           >
-                            <child.icon className="h-4 w-4 mr-3" />
+                            {renderIcon(child.icon, "h-4 w-4 mr-3")}
                             <span>{child.name}</span>
                           </Link>
                         </li>
@@ -238,9 +272,7 @@ export default function Sidebar({ collapsed, toggleSidebar }) {
                   } `}
                   title={!isExpanded ? item.name : ""}
                 >
-                  <item.icon
-                    className={`h-5 w-5 ${isExpanded ? "mr-3" : "mx-auto"}`}
-                  />
+                  {renderIcon(item.icon, `h-5 w-5 ${isExpanded ? "mr-3" : "mx-auto"}`)}
                   {isExpanded && (
                     <span className="transition-opacity duration-300">
                       {item.name}
