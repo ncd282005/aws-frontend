@@ -83,19 +83,21 @@ const InsightBadge = () => (
 
 const Overview = () => {
   const [showInsight, setShowInsight] = useState(true);
-  const [selectedCategory, setSelectedCategory] = useState('all-category');
-  const [selectedProduct, setSelectedProduct] = useState('all-product');
+  const [selectedCategory, setSelectedCategory] = useState('all');
+  const [selectedProduct, setSelectedProduct] = useState('all');
   const [selectedDateRange, setSelectedDateRange] = useState('7d');
   const [dashboardData, setDashboardData] = useState(null);
   const [isLoading, setIsLoading] = useState(false);
   const [loadError, setLoadError] = useState(null);
 
   const categoryOptions = [
-    { value: 'all-category', label: 'All Category' }
+    { value: 'all', label: 'All Category' }
   ];
 
   const productOptions = [
-    { value: 'all-product', label: 'All Product' }
+    { value: 'all', label: 'All Devices' },
+    { value: 'desktop', label: 'Desktop' },
+    { value: 'mobile', label: 'Mobile' }
   ];
 
   const dateRangeOptions = [
@@ -133,6 +135,7 @@ const Overview = () => {
   const mPromptoJourneyData = dashboardData?.journey?.mprompto;
   const clientJourneyData = dashboardData?.journey?.client;
   const engagementTrendData = dashboardData?.engagementTrend;
+  const engagementStats = dashboardData?.engagementStats;
   const conversionTrendData = dashboardData?.conversionTrend;
   const timeSpentTrendData = dashboardData?.timeSpentTrend;
   const deviceDistributionData = dashboardData?.deviceDistribution;
@@ -244,14 +247,18 @@ const Overview = () => {
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
         <div className="bg-white rounded-xl shadow-sm border border-gray-100 p-8 flex flex-col">
           <div className="flex justify-between items-center mb-8"><h2 className="text-2xl font-bold text-gray-800">User Engagement</h2><InsightBadge /></div>
-          <div className="grid grid-cols-3 gap-4 mb-10"><StatCard label="Not Exposed" value="932" trend="56%↑" /><StatCard label="Exposed" value="395" trend="34%↑" /><StatCard label="Engaged" value="200" trend="34%↑" /></div>
+          <div className="grid grid-cols-3 gap-4 mb-10">
+            <StatCard label="Not Exposed" value={engagementStats?.notExposed?.toLocaleString() || "0"} />
+            <StatCard label="Exposed" value={engagementStats?.exposed?.toLocaleString() || "0"} />
+            <StatCard label="Engaged" value={engagementStats?.engaged?.toLocaleString() || "0"} />
+          </div>
           <div className="flex-grow min-h-[300px]"><UserEngagement data={engagementTrendData} /></div>
         </div>
         <div className="bg-white rounded-xl shadow-sm border border-gray-100 p-8 flex flex-col">
           <div className="flex justify-between items-center mb-8"><h2 className="text-2xl font-bold text-gray-800">Purchase Intent & Conversion Impact</h2><InsightBadge /></div>
           <div className="grid grid-cols-3 gap-y-8 gap-x-4 mb-10">
-            <StatCard label="Add to Cart (Count)" value="932" trend="56%↑" /><StatCard label="Purchase (Count)" value="395" trend="34%↑" /><StatCard label="Conversion (In %)" value="25%" trend="↑" />
-            <StatCard label="Add to Cart (Value)" value="$12,00,000" trend="56%↑" /><StatCard label="Purchase (Value)" value="$10,00,000" trend="34%↑" /><StatCard label="Conversion (In %)" value="85%" trend="↑" />
+            <StatCard label="Add to Cart (Count)" value="932" /><StatCard label="Purchase (Count)" value="395" /><StatCard label="Conversion (In %)" value="25%" />
+            <StatCard label="Add to Cart (Value)" value="$12,00,000" /><StatCard label="Purchase (Value)" value="$10,00,000" /><StatCard label="Conversion (In %)" value="85%" />
           </div>
           <div className="flex-grow min-h-[300px]"><PurchaseIntent data={conversionTrendData} /></div>
         </div>
@@ -261,7 +268,7 @@ const Overview = () => {
       <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
         <div className="bg-white rounded-xl shadow-sm border border-gray-100 p-6 flex flex-col">
           <div className="flex justify-between items-center mb-6"><h2 className="text-xl font-bold text-gray-800">Time Spent</h2><InsightBadge /></div>
-          <div className="grid grid-cols-3 gap-2 mb-8"><StatCard label="Not Exposed" value="932" trend="56%↑" /><StatCard label="Exposed" value="395" trend="34%↑" /><StatCard label="Engaged" value="200" trend="34%↑" /></div>
+          <div className="grid grid-cols-3 gap-2 mb-8"><StatCard label="Not Exposed" value="932" /><StatCard label="Exposed" value="395" /><StatCard label="Engaged" value="200" /></div>
           <div className="flex-grow h-[300px]"><TimeSpent data={timeSpentTrendData} /></div>
         </div>
 

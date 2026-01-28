@@ -1,5 +1,6 @@
-import React, { useMemo } from "react";
+import React, { useMemo, useState } from "react";
 import ReactWordcloud from "react-wordcloud";
+import CustomSelect from '../../../../components/ui/Select';
 import {
   Bar,
   BarChart,
@@ -158,6 +159,27 @@ const EffectivenessTooltip = ({ active, payload }) => {
 };
 
 export default function Intent() {
+  const [selectedCategory, setSelectedCategory] = useState('all');
+  const [selectedProduct, setSelectedProduct] = useState('all');
+  const [selectedDateRange, setSelectedDateRange] = useState('7d');
+
+  const categoryOptions = [
+    { value: 'all', label: 'All Category' }
+  ];
+
+  const productOptions = [
+    { value: 'all', label: 'All Devices' },
+    { value: 'desktop', label: 'Desktop' },
+    { value: 'mobile', label: 'Mobile' }
+  ];
+
+  const dateRangeOptions = [
+    { value: '24h', label: 'Last 24h' },
+    { value: '7d', label: 'Last 7d' },
+    { value: '14d', label: 'Last 14d' },
+    { value: '30d', label: 'Last 30d' }
+  ];
+
   const wordCloudWords = useMemo(
     () => [
       { text: "Yes", value: 90 },
@@ -277,6 +299,45 @@ export default function Intent() {
 
   return (
     <div className="px-4 pb-4 space-y-6">
+      {/* Filters Section */}
+      <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 px-2">
+        <span className="text-md font-semibold text-gray-700 whitespace-nowrap">Analytics by</span>
+        <div className="flex flex-col sm:flex-row gap-4 w-full sm:w-auto">
+          {/* Category Filter */}
+          <div className="flex-1 sm:flex-initial sm:min-w-[180px]">
+            <CustomSelect
+              value={selectedCategory}
+              onChange={setSelectedCategory}
+              options={categoryOptions}
+              isSearchable={false}
+              className="w-full"
+            />
+          </div>
+
+          {/* Product Filter */}
+          <div className="flex-1 sm:flex-initial sm:min-w-[180px]">
+            <CustomSelect
+              value={selectedProduct}
+              onChange={setSelectedProduct}
+              options={productOptions}
+              isSearchable={false}
+              className="w-full"
+            />
+          </div>
+
+          {/* Date Range Filter */}
+          <div className="flex-1 sm:flex-initial sm:min-w-[240px]">
+            <CustomSelect
+              value={selectedDateRange}
+              onChange={setSelectedDateRange}
+              options={dateRangeOptions}
+              isSearchable={false}
+              className="w-full"
+            />
+          </div>
+        </div>
+      </div>
+
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
         {/* Tag Cloud */}
         <div className="bg-white rounded-xl shadow-sm border border-gray-100 p-6">

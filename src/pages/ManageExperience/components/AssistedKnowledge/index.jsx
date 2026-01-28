@@ -1,6 +1,6 @@
 import { useState, useRef, useEffect } from "react";
 import { IoMdMore as MoreVertical } from "react-icons/io";
-import Button from "../../components/ui/Button";
+import Button from "../../../../components/ui/Button";
 
 function useOutsideClick(ref, onOutside) {
   useEffect(() => {

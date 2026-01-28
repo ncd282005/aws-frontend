@@ -22,8 +22,8 @@ import SyncData from "./Tabs/ManageCatalog/ManageCatalog";
 import ManageCategory from "./Tabs/ManageCatalog/ManageCategory";
 import ManageProducts from "./Tabs/ManageCatalog/ManageProducts";
 import NudgeQuality from "./Tabs/ManageCatalog/NudgeQuality";
-import AppearanceTheme from "./Tabs/ManageExperience/AppearanceTheme";
-import AssistedKnowledge from "./Tabs/ManageExperience/AssistedKnowledge";
+import AppearanceTheme from "./pages/ManageExperience/components/AppearanceTheme";
+import AssistedKnowledge from "./pages/ManageExperience/components/AssistedKnowledge";
 import Clients from "./pages/Clients";
 import AnalyticsPage from "./pages/Analytics";
 
@@ -43,7 +43,7 @@ function App() {
                   path="/"
                   element={
                     <ProtectedRoute>
-                      <Navigate to="/manage-catalog/sync" replace />
+                      <Navigate to="/clients" replace />
                     </ProtectedRoute>
                   }
                 />

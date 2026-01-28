@@ -8,7 +8,7 @@ import { useClient } from "../../../contexts/ClientContext";
 
 const ManageClients = () => {
   const { showSuccess, showError } = useSnackbar();
-  const { loadClients: loadClientsFromContext } = useClient();
+  const { loadClients: loadClientsFromContext, selectClient } = useClient();
   const [clients, setClients] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
@@ -312,6 +312,10 @@ const ManageClients = () => {
         setTouchedFields({});
         loadClients(); // Reload clients in ManageClients component
         loadClientsFromContext(); // Reload clients in ClientContext so ClientSelector updates
+        // Auto-select the newly created client
+        if (response.data) {
+          selectClient(response.data);
+        }
       } else {
         throw new Error(response.message || "Failed to create client");
       }

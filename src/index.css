@@ -92,6 +92,17 @@ button:focus-visible {
   outline: 4px auto -webkit-focus-ring-color;
 }
 
+/* Fix input text color - ensure inputs have visible dark text */
+input,
+textarea {
+  color: #1f2937 !important; /* gray-800 - dark text for visibility */
+}
+
+input::placeholder,
+textarea::placeholder {
+  color: #9ca3af !important; /* gray-400 - lighter for placeholders */
+}
+
 @keyframes slideInRight {
   from {
     transform: translateX(100%);

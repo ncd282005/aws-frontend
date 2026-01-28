@@ -50,6 +50,7 @@ export default function SyncError({ message, errors = [], stats = {}, lastChecke
                 className="bg-white border border-gray-200 text-gray-700 hover:bg-gray-50 flex items-center justify-center"
                 style={{
                   boxShadow: "0px 0px 7.2px 0px rgba(0, 0, 0, 0.1)",
+                  color: "#188FB7",
                 }}
                 onClick={() => window.open(downloadUrl, "_blank")}
               >

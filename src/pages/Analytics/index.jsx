@@ -12,6 +12,11 @@ const ComingSoon = ({ title }) => (
 
 const Analytics = () => {
   const location = useLocation();
+  const environment = process.env.NODE_ENV;
+
+  if (environment === "development" || environment === "production" || !environment) {
+    return <ComingSoon title="Coming Soon" />;
+  }
 
   // Determine which component to render based on the route
   if (location.pathname === '/charts/overview') {

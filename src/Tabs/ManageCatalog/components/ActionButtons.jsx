@@ -24,7 +24,7 @@ export default function ActionButtons({
         <Button
           variant="primary"
           size="lg"
-          disabled={isPrimaryActionDisabled}
+          // disabled={isPrimaryActionDisabled}
           onClick={onNext}
           className="px-8"
         >
