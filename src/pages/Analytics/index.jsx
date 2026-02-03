@@ -2,6 +2,8 @@ import React from 'react';
 import { useLocation, Navigate } from 'react-router-dom';
 import Overview from './components/Overview';
 import Intent from './components/Intent';
+import Journey from './components/Journey';
+import Impact from './components/Impact';
 
 const ComingSoon = ({ title }) => (
   <div className="bg-white rounded-xl shadow-sm border border-gray-100 p-10 flex flex-col items-center justify-center text-center">
@@ -36,14 +38,14 @@ const Analytics = () => {
   if (location.pathname === '/charts/journey') {
     return (
       <div className="w-full h-full overflow-auto bg-gray-50">
-        <ComingSoon title="Journey" />
+        <Journey />
       </div>
     );
   }
   if (location.pathname === '/charts/impact') {
     return (
       <div className="w-full h-full overflow-auto bg-gray-50">
-        <ComingSoon title="Impact" />
+        <Impact />
       </div>
     );
   }
