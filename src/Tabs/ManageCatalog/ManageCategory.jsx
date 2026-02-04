@@ -298,7 +298,9 @@ export default function ManageCategory() {
       // Add category to processing set
       setProcessingCategories((prev) => new Set(prev).add(category));
 
-      const selectedCategories = [category];
+      // Normalize category: spaces and special chars → underscore (e.g. "bedding accessories" → "bedding_accessories", "new & old" → "new_old")
+      const normalizedCategory = category.replace(/[^a-zA-Z0-9]+/g, "_").replace(/^_+|_+$/g, "");
+      const selectedCategories = [normalizedCategory];
       console.log("Processing single category via scripts:", selectedCategories);
 
       const response = await runScripts(clientName, selectedCategories);

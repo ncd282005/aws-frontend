@@ -408,7 +408,11 @@ export default function ManageCatalog() {
           }
 
           console.log("Running scripts");
-          const response = await runScripts(clientName, selectedCategories);
+          // Normalize categories: spaces and special chars → underscore (e.g. "bedding accessories" → "bedding_accessories")
+          const normalizedCategories = selectedCategories.map((cat) =>
+            cat.replace(/[^a-zA-Z0-9]+/g, "_").replace(/^_+|_+$/g, "")
+          );
+          const response = await runScripts(clientName, normalizedCategories);
           console.log("Scripts response:", response);
 
           // Scripts completed - backend already updated sync state
