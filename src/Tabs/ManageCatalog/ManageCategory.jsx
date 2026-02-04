@@ -248,7 +248,7 @@ export default function ManageCategory() {
 
       const response = await getNudgeQualityData(
         clientName,
-        capitalizedCategory
+        category
       );
 
       if (response.status && response.data) {
@@ -257,7 +257,7 @@ export default function ManageCategory() {
         );
         navigate(
           `/manage-catalog/manage-products/nudge-quality?category=${encodeURIComponent(
-            capitalizedCategory
+            category
           )}`
         );
       } else {
